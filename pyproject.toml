@@ -2,6 +2,9 @@
 [tool.pytest.ini_options]
 minversion = "8.0"
 testpaths = ["tests"]
+# Make the repository root importable even when pytest is launched as a
+# console script (which does not add the current directory to sys.path).
+pythonpath = ["."]
 addopts = "-ra"
 
 [tool.ruff]

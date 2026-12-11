@@ -170,7 +170,7 @@ The image runs as an unprivileged user and includes a `/health` healthcheck. The
 
 #### Continuous integration
 
-`.github/workflows/ci.yml` runs on pushes to `main`/`codex/**` and on pull requests. It installs the pinned dependencies, runs `ruff check .`, and runs `pytest -q`.
+`.github/workflows/ci.yml` runs on pushes to `main`/`codex/**` and on pull requests. It installs the pinned dependencies, runs `ruff check .`, and runs `python -m pytest -q`.
 
 ### 5. Run the five-class real-photo pilot
 
