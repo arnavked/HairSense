@@ -34,6 +34,10 @@ DEFAULT_CATALOG_PATH = os.path.join(
 TEXTURE_ORDER = ["straight", "wavy", "curly", "coily"]
 MAINTENANCE_ORDER = ["low", "medium", "high"]
 
+# Fallback ranges used when a scorer is constructed without a catalog.
+DEFAULT_SHAPE_COUNT_RANGE = (3, 5)
+DEFAULT_INTERVAL_RANGE = (2, 8)
+
 
 def load_catalog(json_path: str = DEFAULT_CATALOG_PATH) -> tuple[HairstyleEntry, ...]:
     """Load and parse the structured hairstyle catalog from JSON."""
@@ -98,20 +102,46 @@ class CompatibilityScorer:
     Computes weighted compatibility score per hairstyle.
     Default weights:
     - Face shape: 50%
-    - Texture: 30%
-    - Maintenance: 20%
+    - Texture: 25%
+    - Maintenance level: 15%
+    - Shape specificity: 5%
+    - Maintenance-interval fit: 5%
+
+    The specificity and interval-fit terms are secondary signals. They break
+    ties between styles that all match the same face shape/texture/maintenance
+    combination, so the ranking no longer collapses into catalog order.
     """
 
     def __init__(
         self,
         weight_face_shape: float = 0.50,
-        weight_texture: float = 0.30,
-        weight_maintenance: float = 0.20,
+        weight_texture: float = 0.25,
+        weight_maintenance: float = 0.15,
+        weight_specificity: float = 0.05,
+        weight_maintenance_fit: float = 0.05,
+        catalog: Optional[Sequence[HairstyleEntry]] = None,
     ):
-        total = weight_face_shape + weight_texture + weight_maintenance
+        total = (
+            weight_face_shape
+            + weight_texture
+            + weight_maintenance
+            + weight_specificity
+            + weight_maintenance_fit
+        )
         self.w_face = weight_face_shape / total
         self.w_texture = weight_texture / total
         self.w_maint = weight_maintenance / total
+        self.w_specificity = weight_specificity / total
+        self.w_maint_fit = weight_maintenance_fit / total
+
+        if catalog:
+            shape_counts = [len(s.compatible_face_shapes) for s in catalog]
+            intervals = [s.barber_sheet.maintenance_interval_weeks for s in catalog]
+            self._shape_count_range = (min(shape_counts), max(shape_counts))
+            self._interval_range = (min(intervals), max(intervals))
+        else:
+            self._shape_count_range = DEFAULT_SHAPE_COUNT_RANGE
+            self._interval_range = DEFAULT_INTERVAL_RANGE
 
     def score_face_shape(
         self, style: HairstyleEntry, rec_input: RecommendationInput
@@ -180,17 +210,58 @@ class CompatibilityScorer:
 
         return 0.40
 
+    def score_specificity(self, style: HairstyleEntry) -> float:
+        """
+        Reward styles that target fewer face shapes.
+
+        A style offered for three face shapes is a more focused match for one of
+        them than a style that claims to suit five shapes. This is a tie-breaker,
+        not a claim that narrower styles are universally better.
+        """
+        count = len(style.compatible_face_shapes)
+        low, high = self._shape_count_range
+        if high <= low:
+            return 1.0
+        return max(0.0, min(1.0, (high - count) / (high - low)))
+
+    def score_maintenance_fit(
+        self, style: HairstyleEntry, rec_input: RecommendationInput
+    ) -> float:
+        """
+        Match the style's touch-up interval to the user's maintenance preference.
+
+        A low-maintenance user gets credit for longer intervals; a high-maintenance
+        user gets credit for shorter intervals; medium prefers the middle.
+        """
+        interval = style.barber_sheet.maintenance_interval_weeks
+        low, high = self._interval_range
+        if high <= low:
+            normalized = 0.5
+        else:
+            normalized = max(0.0, min(1.0, (interval - low) / (high - low)))
+
+        preference = rec_input.preferences.maintenance_preference
+        if preference == "low":
+            return normalized
+        if preference == "high":
+            return 1.0 - normalized
+        return 1.0 - abs(normalized - 0.5) * 2.0
+
     def score_style(
         self, style: HairstyleEntry, rec_input: RecommendationInput
     ) -> ScoreBreakdown:
         s_face = self.score_face_shape(style, rec_input)
         s_texture = self.score_texture(style, rec_input)
         s_maint = self.score_maintenance(style, rec_input)
+        s_specificity = self.score_specificity(style)
+        s_maint_fit = self.score_maintenance_fit(style, rec_input)
 
         total = (
             self.w_face * s_face
             + self.w_texture * s_texture
             + self.w_maint * s_maint
+            + self.w_specificity * s_specificity
+            + self.w_maint_fit * s_maint_fit
         )
         total_clamped = max(0.0, min(1.0, float(total)))
 
@@ -199,6 +270,8 @@ class CompatibilityScorer:
             texture_score=s_texture,
             maintenance_score=s_maint,
             total_score=total_clamped,
+            specificity_score=s_specificity,
+            maintenance_fit_score=s_maint_fit,
         )
 
 
@@ -214,7 +287,11 @@ class RecommendationRanker:
         scorer: Optional[CompatibilityScorer] = None,
     ):
         self.catalog = catalog if catalog is not None else load_catalog()
-        self.scorer = scorer if scorer is not None else CompatibilityScorer()
+        self.scorer = (
+            scorer
+            if scorer is not None
+            else CompatibilityScorer(catalog=self.catalog)
+        )
 
     def recommend(
         self,
@@ -227,10 +304,22 @@ class RecommendationRanker:
             breakdown = self.scorer.score_style(style, rec_input)
             scored_items.append((style, breakdown))
 
-        # Sort by total score descending
-        scored_items.sort(key=lambda item: item[1].total_score, reverse=True)
+        # Sort by total score, then by deterministic secondary signals so styles
+        # that tie on the headline score still have a stable, explainable order.
+        scored_items.sort(
+            key=lambda item: (
+                -item[1].total_score,
+                -item[1].face_shape_score,
+                -item[1].texture_score,
+                -item[1].maintenance_score,
+                -item[1].specificity_score,
+                -item[1].maintenance_fit_score,
+                item[0].name.lower(),
+            )
+        )
 
-        if top_n is not None and top_n > 0:
+        if top_n is not None:
+            top_n = max(1, min(len(self.catalog), int(top_n)))
             scored_items = scored_items[:top_n]
 
         results = []

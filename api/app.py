@@ -18,7 +18,8 @@ import logging
 import os
 import time
 from collections import defaultdict
-from typing import Optional
+from io import BytesIO
+from typing import Literal, Optional
 
 import cv2
 import numpy as np
@@ -26,7 +27,8 @@ from fastapi import FastAPI, File, HTTPException, Request, Response, UploadFile,
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from PIL import Image, ImageOps, UnidentifiedImageError
+from pydantic import BaseModel, Field, field_validator
 
 from barber.generator import BarberInstructionCard, BarberSheetGenerator
 from explanation.engine import ExplanationInput, ExplanationResult, TemplateExplanationEngine
@@ -54,13 +56,22 @@ app = FastAPI(
     description="AI-assisted hairstyle recommendation backend",
 )
 
-# CORS
+# CORS: explicit local-development origins only. The bundled frontend is served
+# same-origin, so CORS is mainly useful when running a separate dev server.
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        "HAIRSENSE_ALLOWED_ORIGINS",
+        "http://localhost:8000,http://127.0.0.1:8000",
+    ).split(",")
+    if origin.strip()
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
 
 FRONTEND_DIR = os.path.join(
@@ -74,37 +85,87 @@ if os.path.exists(FRONTEND_DIR):
         return FileResponse(os.path.join(FRONTEND_DIR, "index.html"))
 
 # BE-006: In-Memory Sliding Window Rate Limiter
-RATE_LIMIT_MAX_REQUESTS = 30
-RATE_LIMIT_WINDOW_SECONDS = 60
+RATE_LIMIT_MAX_REQUESTS = int(os.getenv("HAIRSENSE_RATE_LIMIT_MAX", "30"))
+RATE_LIMIT_WINDOW_SECONDS = int(os.getenv("HAIRSENSE_RATE_LIMIT_WINDOW", "60"))
+TRUST_PROXY_HEADERS = os.getenv("HAIRSENSE_TRUST_PROXY", "").lower() in {
+    "1",
+    "true",
+    "yes",
+}
 request_history: dict[str, list[float]] = defaultdict(list)
+
+
+def _client_key(request: Request) -> str:
+    """
+    Identify the caller for rate limiting.
+
+    X-Forwarded-For is only honored when HAIRSENSE_TRUST_PROXY is explicitly
+    enabled, because untrusted clients can spoof that header.
+    """
+    if TRUST_PROXY_HEADERS:
+        forwarded = request.headers.get("x-forwarded-for")
+        if forwarded:
+            return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+def _prune_request_history(now: float) -> None:
+    """Drop stale client buckets so the in-memory limiter cannot grow forever."""
+    cutoff = now - RATE_LIMIT_WINDOW_SECONDS
+    stale_keys = [
+        key
+        for key, timestamps in request_history.items()
+        if not timestamps or timestamps[-1] < cutoff
+    ]
+    for key in stale_keys:
+        request_history.pop(key, None)
 
 
 @app.middleware("http")
 async def rate_limiting_and_privacy_logging_middleware(request: Request, call_next):
-    client_ip = request.client.host if request.client else "unknown"
+    # Static assets and the frontend do not consume the API quota.
+    is_api_request = request.url.path.startswith("/api/")
     now = time.time()
 
-    # Clean old requests
-    timestamps = [t for t in request_history[client_ip] if now - t < RATE_LIMIT_WINDOW_SECONDS]
-    request_history[client_ip] = timestamps
+    if is_api_request:
+        client_key = _client_key(request)
+        timestamps = [
+            t
+            for t in request_history[client_key]
+            if now - t < RATE_LIMIT_WINDOW_SECONDS
+        ]
 
-    if len(timestamps) >= RATE_LIMIT_MAX_REQUESTS and request.url.path.startswith("/api/"):
-        logger.warning(f"Rate limit exceeded for IP {client_ip} on {request.url.path}")
-        return Response(
-            content='{"detail":"Rate limit exceeded. Please wait a moment before trying again."}',
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            media_type="application/json",
-        )
+        if len(timestamps) >= RATE_LIMIT_MAX_REQUESTS:
+            retry_after = max(
+                1,
+                int(RATE_LIMIT_WINDOW_SECONDS - (now - timestamps[0])),
+            )
+            # SA-10: do not log client IP addresses.
+            logger.warning("Rate limit exceeded on %s", request.url.path)
+            return Response(
+                content='{"detail":"Rate limit exceeded. Please wait a moment before trying again."}',
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                media_type="application/json",
+                headers={"Retry-After": str(retry_after)},
+            )
 
-    request_history[client_ip].append(now)
+        timestamps.append(now)
+        request_history[client_key] = timestamps
+
+        if len(request_history) > 1000:
+            _prune_request_history(now)
 
     start_time = time.perf_counter()
     response = await call_next(request)
     duration_ms = (time.perf_counter() - start_time) * 1000
 
-    # SA-10: Log only method, path, status, and duration (NEVER raw images or biometric data)
+    # SA-10: Log only method, path, status, and duration (NEVER raw images or biometrics)
     logger.info(
-        f"{request.method} {request.url.path} -> {response.status_code} ({duration_ms:.1f}ms)"
+        "%s %s -> %s (%.1fms)",
+        request.method,
+        request.url.path,
+        response.status_code,
+        duration_ms,
     )
     return response
 
@@ -153,6 +214,15 @@ def get_explanation_engine() -> TemplateExplanationEngine:
 
 
 # Request / Response Models
+FaceShape = Literal["oval", "round", "square", "oblong", "heart", "diamond"]
+HairTexture = Literal["straight", "wavy", "curly", "coily"]
+MaintenanceLevel = Literal["low", "medium", "high"]
+
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+MAX_IMAGE_PIXELS = 40_000_000
+MAX_IMAGE_DIMENSION = 10_000
+
+
 class QualityIssueModel(BaseModel):
     code: str
     message: str
@@ -170,20 +240,34 @@ class PhotoAnalysisResponse(BaseModel):
 
 
 class RecommendRequest(BaseModel):
-    face_shape: str
-    confidence: float = 1.0
-    probabilities: Optional[dict[str, float]] = None
-    hair_texture: str
-    maintenance_preference: str
-    top_n: Optional[int] = 5
+    face_shape: FaceShape
+    confidence: float = Field(default=1.0, ge=0.0, le=1.0)
+    probabilities: Optional[dict[FaceShape, float]] = None
+    hair_texture: HairTexture
+    maintenance_preference: MaintenanceLevel
+    top_n: int = Field(default=5, ge=1, le=30)
+
+    @field_validator("probabilities")
+    @classmethod
+    def validate_probabilities(cls, value):
+        if value is None:
+            return value
+        if not value:
+            raise ValueError("probabilities must not be empty when provided")
+        for shape, probability in value.items():
+            if not 0.0 <= probability <= 1.0:
+                raise ValueError(
+                    f"probability for '{shape}' must be between 0 and 1"
+                )
+        return value
 
 
 class ExplainRequest(BaseModel):
-    style_id: str
-    face_shape: str
-    hair_texture: str
-    maintenance_preference: str
-    compatibility_percentage: int = 90
+    style_id: str = Field(min_length=1, max_length=100, pattern=r"^[a-z0-9-]+$")
+    face_shape: FaceShape
+    hair_texture: HairTexture
+    maintenance_preference: MaintenanceLevel
+    compatibility_percentage: int = Field(default=90, ge=0, le=100)
 
 
 @app.get("/health")
@@ -210,10 +294,13 @@ def list_styles():
 
 
 @app.post("/api/analyze-photo", response_model=PhotoAnalysisResponse)
-async def analyze_photo(file: UploadFile = File(...)):
+def analyze_photo(file: UploadFile = File(...)):
     """
     BE-001 & BE-002: Upload photo, run quality checks, extract landmarks, classify face shape.
     BE-008: Ephemeral processing in memory (photo is never saved to disk).
+
+    Declared as a sync endpoint so FastAPI runs the CPU-bound OpenCV/MediaPipe/ONNX
+    work in its threadpool instead of blocking the event loop.
     """
     # File validation: MIME type check
     valid_content_types = {"image/jpeg", "image/jpg", "image/png"}
@@ -223,17 +310,48 @@ async def analyze_photo(file: UploadFile = File(...)):
             detail="Unsupported file format. Please upload a JPEG or PNG image.",
         )
 
-    contents = await file.read()
-    # File size validation (10 MB maximum)
-    if len(contents) > 10 * 1024 * 1024:
+    # Read at most one byte past the limit so oversized uploads are not spooled
+    # into memory in full.
+    contents = file.file.read(MAX_UPLOAD_BYTES + 1)
+    if len(contents) > MAX_UPLOAD_BYTES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="File size exceeds the 10 MB limit.",
         )
 
-    # Decode image directly in memory
-    np_arr = np.frombuffer(contents, np.uint8)
-    image_bgr = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
+    # Decode in memory and apply EXIF orientation before feature extraction.
+    try:
+        with Image.open(BytesIO(contents)) as image:
+            image = ImageOps.exif_transpose(image)
+            width, height = image.size
+            if width <= 0 or height <= 0:
+                raise ValueError("Image has invalid dimensions")
+            if (
+                width > MAX_IMAGE_DIMENSION
+                or height > MAX_IMAGE_DIMENSION
+                or width * height > MAX_IMAGE_PIXELS
+            ):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=(
+                        "Image dimensions are too large. Please upload an image "
+                        "under 40 megapixels and 10,000 pixels per side."
+                    ),
+                )
+            rgb_image = image.convert("RGB")
+            image_bgr = cv2.cvtColor(np.asarray(rgb_image), cv2.COLOR_RGB2BGR)
+    except HTTPException:
+        raise
+    except (
+        UnidentifiedImageError,
+        Image.DecompressionBombError,
+        OSError,
+        ValueError,
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Unable to decode uploaded image file.",
+        )
 
     if image_bgr is None or image_bgr.size == 0:
         raise HTTPException(
@@ -245,8 +363,10 @@ async def analyze_photo(file: UploadFile = File(...)):
     extractor = get_extractor()
     classifier = get_classifier()
 
-    # Step 1: Run Quality Pre-Check
-    quality_result = checker.assess(image_bgr, extractor=extractor)
+    # Extract landmarks once and reuse the result for quality checks and
+    # classification (previously MediaPipe ran twice per request).
+    detection = extractor.extract(image_bgr)
+    quality_result = checker.assess(image_bgr, detection=detection)
 
     issues_out = [
         QualityIssueModel(
@@ -265,8 +385,6 @@ async def analyze_photo(file: UploadFile = File(...)):
             issues=issues_out,
         )
 
-    # Step 2: Quality passed -> Extract Face & Classify
-    detection = extractor.extract(image_bgr)
     face = detection.single_face
     if face is None:
         return PhotoAnalysisResponse(
@@ -317,6 +435,8 @@ def recommend_hairstyles(req: RecommendRequest):
                 "face_shape": item.score_breakdown.face_shape_score,
                 "texture": item.score_breakdown.texture_score,
                 "maintenance": item.score_breakdown.maintenance_score,
+                "specificity": item.score_breakdown.specificity_score,
+                "maintenance_fit": item.score_breakdown.maintenance_fit_score,
             },
             "barber_sheet": {
                 "sides_guard": item.style.barber_sheet.sides_guard,

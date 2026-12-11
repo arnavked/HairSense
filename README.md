@@ -141,6 +141,19 @@ Run the test suite:
 python -m pytest tests -q
 ```
 
+#### Configuration
+
+The API reads a few optional environment variables:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `HAIRSENSE_RATE_LIMIT_MAX` | `30` | Requests allowed per client per window. |
+| `HAIRSENSE_RATE_LIMIT_WINDOW` | `60` | Rate-limit window in seconds. |
+| `HAIRSENSE_ALLOWED_ORIGINS` | `http://localhost:8000,http://127.0.0.1:8000` | Comma-separated CORS origins. |
+| `HAIRSENSE_TRUST_PROXY` | unset | Set to `1` only behind a trusted reverse proxy that sets `X-Forwarded-For`. |
+
+The rate limiter is in-memory and per-process. For a multi-worker or multi-instance deployment, use a shared store such as Redis.
+
 ### 5. Run the five-class real-photo pilot
 
 Place the dataset locally in the expected structure (`training_set/<class>/` and `testing_set/<class>/`) or point `--dataset` to its root. The face photos are not included in this repository.

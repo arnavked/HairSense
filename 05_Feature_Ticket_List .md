@@ -36,7 +36,7 @@ Legend: ✅ Done · 🔄 In Progress · ⬜ Not Started
 | RE-001 | Define hairstyle catalog JSON schema | ✅ Done | |
 | RE-002 | Populate initial hairstyle catalog (target: ~30 entries) | ✅ Done | 30 entries. |
 | RE-003 | Feature Extraction stage: combine classifier output + user inputs | ✅ Done | |
-| RE-004 | Compatibility Scoring stage: weighted scoring function against catalog | ✅ Done | Many styles tie at 99%; tie-breaking still needs work. |
+| RE-004 | Compatibility Scoring stage: weighted scoring function against catalog | ✅ Done | Secondary specificity and maintenance-interval signals break most ties; some styles can still share a percentage. |
 | RE-005 | Ranking stage: sort and return top-N scored entries | ✅ Done | |
 | RE-006 | Unit tests for scoring logic against known catalog entries | ✅ Done | |
 
@@ -60,13 +60,13 @@ Legend: ✅ Done · 🔄 In Progress · ⬜ Not Started
 
 | ID | Ticket | Status | Notes |
 |---|---|---|---|
-| BE-001 | Photo upload endpoint (with type/size validation) | ✅ Done | Hardening pending: pixel-dimension cap and EXIF orientation. |
-| BE-002 | Orchestration: quality check → classification → response | ✅ Done | Runs landmark extraction twice per request; should be optimized. |
-| BE-003 | Recommendation endpoint (inputs: face shape, texture, maintenance → ranked results) | ✅ Done | Input enums/ranges not yet enforced. |
-| BE-004 | Explanation endpoint | ✅ Done | |
+| BE-001 | Photo upload endpoint (with type/size validation) | ✅ Done | Validates MIME type, 10 MB size, pixel dimensions, and EXIF orientation. |
+| BE-002 | Orchestration: quality check → classification → response | ✅ Done | Single landmark extraction per request; sync endpoint runs CPU work off the event loop. |
+| BE-003 | Recommendation endpoint (inputs: face shape, texture, maintenance → ranked results) | ✅ Done | Enums, probability bounds, confidence range, and top_n range enforced with Pydantic. |
+| BE-004 | Explanation endpoint | ✅ Done | Face shape, texture, maintenance, and compatibility percentage are validated. |
 | BE-005 | Barber sheet endpoint | ✅ Done | |
-| BE-006 | Rate limiting on upload/analysis endpoints | 🔄 In Progress | Basic in-memory limiter exists; needs path scoping, cleanup, proxy handling, and `Retry-After`. |
-| BE-007 | Logging: ensure no raw photo/landmark data is logged (per SA-10) | ✅ Done | IP addresses are logged in rate-limit warnings; revisit for privacy. |
+| BE-006 | Rate limiting on upload/analysis endpoints | 🔄 In Progress | `/api`-scoped limiter with stale-bucket pruning and `Retry-After`; still in-memory and per-process. |
+| BE-007 | Logging: ensure no raw photo/landmark data is logged (per SA-10) | ✅ Done | Client IPs are no longer logged. |
 | BE-008 | Ensure photos are not persisted beyond request lifecycle (per SA-1) | ✅ Done | Upload spooling/temp files should be confirmed in deployment. |
 
 ## Frontend
@@ -79,7 +79,7 @@ Legend: ✅ Done · 🔄 In Progress · ⬜ Not Started
 | FE-004 | Questions screen (texture, maintenance) | ✅ Done | |
 | FE-005 | Results dashboard (ranked list with scores) | ✅ Done | |
 | FE-006 | Style detail screen (explanation) | ✅ Done | |
-| FE-007 | Barber sheet screen | ✅ Done | Uses recommendation payload rather than the barber-sheet endpoint. |
+| FE-007 | Barber sheet screen | ✅ Done | Calls `/api/barber-sheet/{style_id}` with a local fallback. |
 | FE-008 | Loading states across the flow | ✅ Done | |
 | FE-009 | Error states (network failure, generic backend error) | ✅ Done | Explanation failures now show an explicit state. |
 

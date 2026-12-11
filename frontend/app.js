@@ -356,6 +356,7 @@
   // --- FE-006: Style Detail Screen ---
   async function openStyleDetail(item) {
     state.selectedStyle = item;
+    state.barberSheet = null;
 
     elements.detailRankBadge.textContent = `#${item.rank} Match`;
     elements.detailStyleName.textContent = item.style_name;
@@ -426,20 +427,52 @@
   });
 
   elements.btnGetBarberSheet.addEventListener('click', () => {
-    renderBarberSheet(state.selectedStyle);
+    loadBarberSheet(state.selectedStyle);
     showScreen('barberSheet');
   });
 
   // --- FE-007: Barber Sheet Screen ---
-  function renderBarberSheet(item) {
-    const sheet = item.barber_sheet;
+  async function loadBarberSheet(item) {
+    if (!item) return;
 
-    elements.barberSheetTitle.textContent = item.style_name.toUpperCase();
-    elements.barberSides.textContent = sheet.sides_guard;
-    elements.barberTop.textContent = sheet.top_length;
-    elements.barberTechnique.textContent = sheet.texture_technique;
-    elements.barberFinish.textContent = sheet.finish_product;
-    elements.barberInterval.textContent = `Touch-up every ${sheet.maintenance_interval_weeks} weeks`;
+    // Render the recommendation payload immediately so the screen is never empty.
+    renderBarberSheet(fallbackBarberCard(item));
+
+    try {
+      const res = await fetch(
+        `/api/barber-sheet/${encodeURIComponent(item.style_id)}`
+      );
+      if (!res.ok) throw new Error('Barber sheet request failed');
+      const card = await res.json();
+      state.barberSheet = card;
+      renderBarberSheet(card);
+    } catch (err) {
+      // Keep the fallback card; no need to interrupt the user.
+      state.barberSheet = fallbackBarberCard(item);
+    }
+  }
+
+  function fallbackBarberCard(item) {
+    const sheet = item.barber_sheet;
+    return {
+      style_id: item.style_id,
+      style_name: item.style_name,
+      sides_and_back: sheet.sides_guard,
+      top_and_crown: sheet.top_length,
+      texture_and_technique: sheet.texture_technique,
+      styling_and_finish: sheet.finish_product,
+      maintenance_interval_weeks: sheet.maintenance_interval_weeks,
+      summary_text: '',
+    };
+  }
+
+  function renderBarberSheet(card) {
+    elements.barberSheetTitle.textContent = card.style_name.toUpperCase();
+    elements.barberSides.textContent = card.sides_and_back;
+    elements.barberTop.textContent = card.top_and_crown;
+    elements.barberTechnique.textContent = card.texture_and_technique;
+    elements.barberFinish.textContent = card.styling_and_finish;
+    elements.barberInterval.textContent = `Touch-up every ${card.maintenance_interval_weeks} weeks`;
   }
 
   elements.btnBackToDetail.addEventListener('click', () => {
@@ -454,15 +487,16 @@
     const item = state.selectedStyle;
     if (!item) return;
 
-    const sheet = item.barber_sheet;
+    const card = state.barberSheet || fallbackBarberCard(item);
     const summaryText =
-      `BARBER INSTRUCTION SHEET: ${item.style_name.toUpperCase()}\n` +
-      `• Sides & Back: ${sheet.sides_guard}\n` +
-      `• Top & Crown:  ${sheet.top_length}\n` +
-      `• Technique:    ${sheet.texture_technique}\n` +
-      `• Product:      ${sheet.finish_product}\n` +
-      `• Maintenance:  Every ${sheet.maintenance_interval_weeks} weeks\n` +
-      `Matched via HairSense AI.`;
+      card.summary_text ||
+      `BARBER INSTRUCTION SHEET: ${card.style_name.toUpperCase()}\n` +
+        `• Sides & Back: ${card.sides_and_back}\n` +
+        `• Top & Crown:  ${card.top_and_crown}\n` +
+        `• Technique:    ${card.texture_and_technique}\n` +
+        `• Product:      ${card.styling_and_finish}\n` +
+        `• Maintenance:  Every ${card.maintenance_interval_weeks} weeks\n` +
+        `Matched via HairSense.`;
 
     navigator.clipboard
       .writeText(summaryText)

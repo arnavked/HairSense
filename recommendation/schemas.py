@@ -58,6 +58,9 @@ class ScoreBreakdown:
     texture_score: float
     maintenance_score: float
     total_score: float
+    # Secondary tie-breaking signals. Defaults keep older callers working.
+    specificity_score: float = 0.0
+    maintenance_fit_score: float = 0.0
 
 
 @dataclass(frozen=True)

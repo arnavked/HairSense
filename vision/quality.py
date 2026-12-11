@@ -468,11 +468,12 @@ class QualityChecker:
         # Step 1: Fast image-level checks
         issues, metrics = self.check_image_level(image_bgr)
 
-        # If image fails basic quality (e.g. pitch dark or completely blurry), return early
+        # If image-level checks already failed (e.g. pitch dark or completely
+        # blurry), skip the expensive detector unless the caller supplied it.
         has_critical_image_error = any(
             issue.severity == QualityIssueSeverity.ERROR for issue in issues
         )
-        if has_critical_image_error and detection is None and extractor is None:
+        if has_critical_image_error and detection is None:
             return QualityAssessmentResult(
                 passed=False,
                 issues=tuple(issues),

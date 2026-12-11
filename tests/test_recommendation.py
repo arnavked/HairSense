@@ -72,7 +72,7 @@ class TestRecommendationEngine(unittest.TestCase):
 
     def test_re004_compatibility_scoring(self):
         """Verify scoring function calculates correct weighted values."""
-        scorer = CompatibilityScorer(0.50, 0.30, 0.20)
+        scorer = CompatibilityScorer(catalog=self.catalog)
         rec_input = extract_recommendation_features(
             face_shape="oval",
             confidence=0.90,
@@ -84,11 +84,14 @@ class TestRecommendationEngine(unittest.TestCase):
         french_crop = next(s for s in self.catalog if s.id == "french-crop")
         breakdown = scorer.score_style(french_crop, rec_input)
 
-        # French crop matches oval (0.7 + 0.3*0.9 = 0.97), wavy (1.0), low (1.0)
+        # French crop matches oval (0.7 + 0.3*0.9 = 0.97), wavy (1.0), low (1.0),
+        # then receives secondary specificity and interval-fit credit.
         self.assertGreater(breakdown.face_shape_score, 0.90)
         self.assertAlmostEqual(breakdown.texture_score, 1.0)
         self.assertAlmostEqual(breakdown.maintenance_score, 1.0)
-        self.assertGreaterEqual(breakdown.total_score, 0.95)
+        self.assertGreater(breakdown.specificity_score, 0.0)
+        self.assertGreaterEqual(breakdown.maintenance_fit_score, 0.0)
+        self.assertGreaterEqual(breakdown.total_score, 0.90)
 
     def test_re005_ranking_returns_sorted_top_n(self):
         """Ranking returns ordered recommendations with valid ranks."""
@@ -115,6 +118,44 @@ class TestRecommendationEngine(unittest.TestCase):
 
         # Top style should have high compatibility score (> 0.90)
         self.assertGreater(top_5[0].compatibility_score, 0.90)
+
+    def test_re005_ranking_breaks_ties_with_secondary_signals(self):
+        """Compatible styles should not all collapse to the same percentage."""
+        rec_input = extract_recommendation_features(
+            face_shape="oval",
+            confidence=0.91,
+            probabilities={"oval": 0.91, "round": 0.05, "square": 0.04},
+            hair_texture="wavy",
+            maintenance_preference="low",
+        )
+
+        top_10 = self.ranker.recommend(rec_input, top_n=10)
+        percentages = [item.compatibility_percentage for item in top_10]
+
+        self.assertEqual(len(top_10), 10)
+        self.assertGreater(
+            len(set(percentages)),
+            1,
+            "Expected secondary signals to produce more than one percentage",
+        )
+        self.assertEqual(
+            len({item.style.id for item in top_10}),
+            10,
+            "Ranking should not repeat styles",
+        )
+
+    def test_re005_rejects_negative_top_n_via_clamp(self):
+        """A non-positive top_n should not silently return the whole catalog."""
+        rec_input = extract_recommendation_features(
+            face_shape="oval",
+            confidence=0.91,
+            probabilities={"oval": 0.91},
+            hair_texture="wavy",
+            maintenance_preference="low",
+        )
+
+        results = self.ranker.recommend(rec_input, top_n=-5)
+        self.assertEqual(len(results), 1)
 
 
 if __name__ == "__main__":

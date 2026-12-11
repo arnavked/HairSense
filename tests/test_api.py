@@ -97,8 +97,15 @@ class TestBackendAPI(unittest.TestCase):
         recs = resp.json()
         self.assertEqual(len(recs), 5)
         self.assertEqual(recs[0]["rank"], 1)
-        self.assertIn("French Crop", [r["style_name"] for r in recs])
-        self.assertIn("barber_sheet", recs[0])
+        self.assertTrue(all(r["barber_sheet"] for r in recs))
+        self.assertEqual(
+            [r["rank"] for r in recs],
+            list(range(1, 6)),
+        )
+        # Percentages should be ordered and not all identical.
+        percentages = [r["compatibility_percentage"] for r in recs]
+        self.assertEqual(percentages, sorted(percentages, reverse=True))
+        self.assertGreater(len(set(percentages)), 1)
 
     def test_be004_explain_endpoint(self):
         payload = {
@@ -131,6 +138,83 @@ class TestBackendAPI(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertIn("HairSense", resp.text)
         self.assertIn("text/html", resp.headers.get("content-type", ""))
+
+    def test_be001_reject_oversized_upload(self):
+        oversized = b"x" * (10 * 1024 * 1024 + 1)
+        resp = self.client.post(
+            "/api/analyze-photo",
+            files={"file": ("large.jpg", oversized, "image/jpeg")},
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("10 MB", resp.json()["detail"])
+
+    def test_be003_rejects_invalid_face_shape(self):
+        payload = {
+            "face_shape": "banana",
+            "hair_texture": "wavy",
+            "maintenance_preference": "low",
+        }
+        resp = self.client.post("/api/recommend", json=payload)
+        self.assertEqual(resp.status_code, 422)
+
+    def test_be003_rejects_invalid_texture_and_maintenance(self):
+        payload = {
+            "face_shape": "oval",
+            "hair_texture": "silk",
+            "maintenance_preference": "never",
+        }
+        resp = self.client.post("/api/recommend", json=payload)
+        self.assertEqual(resp.status_code, 422)
+
+    def test_be003_rejects_out_of_range_values(self):
+        base = {
+            "face_shape": "oval",
+            "hair_texture": "wavy",
+            "maintenance_preference": "low",
+        }
+        for override in (
+            {"confidence": 5},
+            {"top_n": 0},
+            {"top_n": -1},
+            {"top_n": 100},
+        ):
+            with self.subTest(override=override):
+                resp = self.client.post(
+                    "/api/recommend", json={**base, **override}
+                )
+                self.assertEqual(resp.status_code, 422, resp.text)
+
+    def test_be003_rejects_invalid_probability(self):
+        payload = {
+            "face_shape": "oval",
+            "confidence": 0.9,
+            "probabilities": {"oval": 1.5},
+            "hair_texture": "wavy",
+            "maintenance_preference": "low",
+        }
+        resp = self.client.post("/api/recommend", json=payload)
+        self.assertEqual(resp.status_code, 422)
+
+    def test_be004_rejects_out_of_range_compatibility(self):
+        payload = {
+            "style_id": "french-crop",
+            "face_shape": "oval",
+            "hair_texture": "wavy",
+            "maintenance_preference": "low",
+            "compatibility_percentage": 9999,
+        }
+        resp = self.client.post("/api/explain", json=payload)
+        self.assertEqual(resp.status_code, 422)
+
+    def test_be004_rejects_invalid_style_id(self):
+        payload = {
+            "style_id": "French Crop",
+            "face_shape": "oval",
+            "hair_texture": "wavy",
+            "maintenance_preference": "low",
+        }
+        resp = self.client.post("/api/explain", json=payload)
+        self.assertEqual(resp.status_code, 422)
 
 
 if __name__ == "__main__":
