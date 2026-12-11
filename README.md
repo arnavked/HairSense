@@ -19,7 +19,7 @@ The goal is decision support, not a rating of someone's appearance. Face-shape c
 
 ## 🧭 How it works
 
-The repository contains the computer-vision and model experiments that form the first part of the flow. The full recommendation experience is the product direction; its scoring and user-facing integration are still being built.
+The repository contains both the computer-vision/model pipeline and a working V1 application flow: a FastAPI backend and a browser frontend that takes a photo through quality checks, face-shape classification, recommendation scoring, explanations, and a barber sheet. The classifier and real-photo validation remain exploratory.
 
 ```mermaid
 flowchart LR
@@ -41,6 +41,8 @@ flowchart LR
     class G,H,I,J,K,L inprogress
 ```
 
+The V1 application assembles the full flow: `POST /api/analyze-photo` runs the quality check and classifier, `POST /api/recommend` scores the catalog, `POST /api/explain` builds the explanation, and `GET /api/barber-sheet/{style_id}` returns barber instructions.
+
 ### The analysis pipeline
 
 1. **Check the photo.** The quality-check module can flag blur, poor lighting, a small or cropped face, multiple faces, and excessive head pose.
@@ -48,7 +50,7 @@ flowchart LR
 3. **Measure proportions.** HairSense derives six geometric features: face aspect ratio, jaw-to-cheek ratio, forehead-to-cheek ratio, jaw-to-forehead ratio, chin angle, and cheek prominence.
 4. **Estimate the face shape.** The classifier returns a label and class probabilities. The six project labels are `oval`, `round`, `square`, `oblong`, `heart`, and `diamond`.
 5. **Use personal preferences.** In the planned product flow, the user chooses their hair texture and how much maintenance they prefer. Those inputs are not inferred from the face photo.
-6. **Connect the result to hairstyles.** The project includes a structured hairstyle catalog and explanation building blocks. The compatibility-ranking and end-to-end barber-guidance flow still need to be integrated into the published app.
+6. **Connect the result to hairstyles.** The backend scores the structured hairstyle catalog, explains the match, and generates a barber sheet, and the browser frontend presents the whole flow.
 
 ## 🧪 Current status
 
@@ -60,7 +62,12 @@ flowchart LR
 | Six-class model | An ONNX classifier baseline trained on synthetic feature distributions. Its synthetic score does not predict accuracy on real photos. |
 | Five-class real-photo pilot | A feature-only experiment using the uploaded Heart, Oblong, Oval, Round, and Square dataset. |
 | Label review | Scripts to prepare a blind review packet and summarize agreement after human reviewers complete it. |
-| Hairstyle guidance | A JSON hairstyle catalog, recommendation data schemas, and template-based explanation code. The complete scorer and user-facing flow are not yet connected in this repository. |
+| Hairstyle guidance | A JSON hairstyle catalog, weighted recommendation scorer, template explanations, and a barber-sheet generator. |
+| Backend API | FastAPI endpoints for health, catalog, photo analysis, recommendations, explanations, and barber sheets. |
+| Frontend | A static browser app covering landing, upload, quality-failure, questions, results, style detail, and barber sheet screens. |
+| Tests | Pytest coverage for API, end-to-end flow, recommendations, explanations, barber sheets, quality checks, landmarks, and the classifier. |
+
+> **Status caveat:** the V1 app is assembled and tested locally, but the served classifier is still the synthetic-data baseline. The five-class real-photo pilot and the open validation work below are what stand between this prototype and a validated product.
 
 ### What the pilot results mean
 
@@ -72,7 +79,7 @@ The supplied dataset covers five classes and contains no Diamond examples. A rea
 
 ### 1. Set up Python
 
-Use Python 3.10 or newer. Dependencies are not pinned in a requirements file yet; install the packages used by the prototype scripts:
+Use Python 3.10 or newer. Dependencies are pinned in `requirements.txt`:
 
 ```bash
 git clone https://github.com/arnavked/HairSense.git
@@ -90,7 +97,7 @@ source .venv/bin/activate
 \.venv\Scripts\Activate.ps1
 
 python -m pip install --upgrade pip
-python -m pip install mediapipe opencv-python numpy scikit-learn skl2onnx onnxruntime pillow
+python -m pip install -r requirements.txt
 ```
 
 ### 2. Download the MediaPipe model
@@ -116,9 +123,25 @@ Invoke-WebRequest `
 python scripts/train_face_shape_classifier.py
 ```
 
-This writes an ONNX model and metadata under `models/`. The generated training and holdout examples are synthetic geometric feature vectors; this command does not train on face photos.
+This writes an ONNX model and metadata under `models/`. The generated training and holdout examples are synthetic geometric feature vectors; this command does not train on face photos. The repository already includes the generated `models/face_shape_classifier.onnx`, so you can skip this step unless you want to retrain.
 
-### 4. Run the five-class real-photo pilot
+### 4. Run the app
+
+Start the FastAPI backend (it also serves the static frontend at `/`):
+
+```bash
+uvicorn api.app:app --reload --port 8000
+```
+
+Open <http://localhost:8000> for the frontend, or <http://localhost:8000/docs> for the interactive API docs. The backend requires `models/face_landmarker.task` and `models/face_shape_classifier.onnx`.
+
+Run the test suite:
+
+```bash
+python -m pytest tests -q
+```
+
+### 5. Run the five-class real-photo pilot
 
 Place the dataset locally in the expected structure (`training_set/<class>/` and `testing_set/<class>/`) or point `--dataset` to its root. The face photos are not included in this repository.
 
@@ -129,7 +152,7 @@ python scripts/train_face_shape_exploratory.py
 
 The first command writes `data/processed/face_shape_features.csv`; the second creates the exploratory report and model under `data/processed/`. Add `--overwrite` to the feature preparation command if you intend to replace an existing feature file.
 
-### 5. Review training labels
+### 6. Review training labels
 
 After feature preparation, create a blind sample for two independent reviewers:
 
@@ -169,16 +192,23 @@ The evaluator rejects incomplete class coverage, non-blind or unadjudicated labe
 
 | Path | Purpose |
 |---|---|
-| `vision/` | Current Python package used by the training and evaluation scripts. |
+| `vision/` | Current Python package used by the app, training, and evaluation scripts. |
 | `vision/face_landmarks.py` | MediaPipe face detection and landmark extraction. |
 | `vision/face_features.py` | Landmark-to-proportion feature extraction. |
 | `vision/face_classifier.py` | ONNX Runtime classifier wrapper. |
-| `quality.py` | Image quality and head-pose checks. |
+| `vision/quality.py` | Image quality and head-pose checks. |
+| `api/app.py` | FastAPI application, request models, rate limiting, and endpoints. |
+| `frontend/` | Static browser frontend (`index.html`, `app.js`, `style.css`). |
+| `recommendation/` | Catalog schema, data models, and the scoring/ranking engine. |
+| `explanation/` | Template-based explanation interface and implementation. |
+| `barber/` | Barber instruction card generator. |
+| `tests/` | Pytest suite for the API, end-to-end flow, and core modules. |
 | `scripts/` | Model training, feature preparation, label review, and evaluation workflows. |
 | `data/hairstyles.json` | Structured hairstyle catalog. |
-| `recommendation/` | Catalog schema and recommendation data models. |
-| `explanation/` | Template-based explanation interface and implementation. |
+| `models/face_shape_classifier.onnx` | Six-class synthetic-baseline ONNX model used by the API. |
 | `models/face_shape_classifier_meta.json` | Class order, feature names, and model data-source metadata. |
+| `requirements.txt` | Pinned runtime and test dependencies. |
+| `LICENSE` | MIT license. |
 | `data/face_shape_exploratory_results.md` | Five-class pilot metrics and limitations. |
 | `data/face_shape_dataset_audit.md` | Uploaded dataset audit and preparation notes. |
 | `06_Face_Shape_Evaluation.md` | Real-photo evaluation protocol. |
@@ -192,7 +222,8 @@ The repository currently contains both root-level face modules and the `vision/`
 2. Recover subject IDs only from source records, or collect a new consented cohort; keep people separated across train, validation, and test.
 3. Improve and re-evaluate the five-class pilot on clearer, independently reviewed data.
 4. Collect Diamond examples and build a balanced six-class real-photo training set.
-5. Integrate recommendation scoring, explanations, and barber instructions into one end-to-end user flow.
-6. Consider visual try-on or salon tools only after the core classifier and recommendation quality have been validated.
+5. Replace the synthetic-baseline classifier with the validated real-photo model and improve recommendation tie-breaking so distinct styles do not all score the same.
+6. Add HTTPS/TLS, deployment configuration, and a privacy policy before exposing the app publicly.
+7. Consider visual try-on or salon tools only after the core classifier and recommendation quality have been validated.
 
 See [01_PRD_V1.md](01_PRD_V1.md), [02_Technical_Architecture.md](02_Technical_Architecture%20.md), and [05_Feature_Ticket_List.md](05_Feature_Ticket_List%20.md) for the broader product scope and implementation plan.

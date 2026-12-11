@@ -1,0 +1,480 @@
+/**
+ * HairSense Frontend Application Logic
+ * Implements FE-001 through FE-009 per Frontend Specification V1.
+ */
+
+(function () {
+  'use strict';
+
+  // Application State
+  const state = {
+    selectedFile: null,
+    analysisResult: null, // { face_shape, confidence, probabilities, metrics }
+    preferences: {
+      hair_texture: 'straight',
+      maintenance_preference: 'low',
+    },
+    recommendations: [],
+    selectedStyle: null,
+  };
+
+  // DOM Elements
+  const screens = {
+    landing: document.getElementById('screen-landing'),
+    upload: document.getElementById('screen-upload'),
+    qualityFailed: document.getElementById('screen-quality-failed'),
+    questions: document.getElementById('screen-questions'),
+    results: document.getElementById('screen-results'),
+    detail: document.getElementById('screen-detail'),
+    barberSheet: document.getElementById('screen-barber-sheet'),
+  };
+
+  const elements = {
+    // Header & Global
+    errorBanner: document.getElementById('error-banner'),
+    errorBannerText: document.getElementById('error-banner-text'),
+    errorBannerClose: document.getElementById('error-banner-close'),
+    loadingOverlay: document.getElementById('loading-overlay'),
+    loadingTitle: document.getElementById('loading-title'),
+    loadingMsg: document.getElementById('loading-msg'),
+
+    // Screen 1: Landing
+    ctaStart: document.getElementById('cta-start'),
+
+    // Screen 2: Upload
+    btnBackLanding: document.getElementById('btn-back-landing'),
+    dropzone: document.getElementById('dropzone'),
+    fileInput: document.getElementById('file-input'),
+    dropzonePrompt: document.getElementById('dropzone-prompt'),
+    previewWrapper: document.getElementById('preview-wrapper'),
+    imagePreview: document.getElementById('image-preview'),
+    btnChangePhoto: document.getElementById('btn-change-photo'),
+    btnUpload: document.getElementById('btn-upload'),
+
+    // Screen 3: Quality Failed
+    qualityErrorMsg: document.getElementById('quality-error-message'),
+    btnRetryUpload: document.getElementById('btn-retry-upload'),
+
+    // Screen 4: Questions
+    preferencesForm: document.getElementById('preferences-form'),
+    btnSubmitPreferences: document.getElementById('btn-submit-preferences'),
+
+    // Screen 5: Results
+    detectedShapeName: document.getElementById('detected-shape-name'),
+    detectedShapeConfidence: document.getElementById('detected-shape-confidence'),
+    recommendationsContainer: document.getElementById('recommendations-container'),
+    btnRefineInputs: document.getElementById('btn-refine-inputs'),
+
+    // Screen 6: Detail
+    btnBackToResults: document.getElementById('btn-back-to-results'),
+    detailRankBadge: document.getElementById('detail-rank-badge'),
+    detailStyleName: document.getElementById('detail-style-name'),
+    detailStyleDesc: document.getElementById('detail-style-desc'),
+    detailScorePct: document.getElementById('detail-score-pct'),
+    detailExplanationHeadline: document.getElementById('detail-explanation-headline'),
+    detailExplanationBody: document.getElementById('detail-explanation-body'),
+    detailStylingTip: document.getElementById('detail-styling-tip'),
+    barFillFace: document.getElementById('bar-fill-face'),
+    barValFace: document.getElementById('bar-val-face'),
+    barFillTexture: document.getElementById('bar-fill-texture'),
+    barValTexture: document.getElementById('bar-val-texture'),
+    barFillMaint: document.getElementById('bar-fill-maint'),
+    barValMaint: document.getElementById('bar-val-maint'),
+    btnGetBarberSheet: document.getElementById('btn-get-barber-sheet'),
+
+    // Screen 7: Barber Sheet
+    btnBackToDetail: document.getElementById('btn-back-to-detail'),
+    barberSheetTitle: document.getElementById('barber-sheet-title'),
+    barberSides: document.getElementById('barber-sides'),
+    barberTop: document.getElementById('barber-top'),
+    barberTechnique: document.getElementById('barber-technique'),
+    barberFinish: document.getElementById('barber-finish'),
+    barberInterval: document.getElementById('barber-interval'),
+    btnCopyBarber: document.getElementById('btn-copy-barber'),
+    btnCompareOthers: document.getElementById('btn-compare-others'),
+  };
+
+  // --- Screen Navigation Helper ---
+  function showScreen(screenKey) {
+    Object.keys(screens).forEach((key) => {
+      if (key === screenKey) {
+        screens[key].classList.remove('hidden');
+        screens[key].classList.add('active');
+      } else {
+        screens[key].classList.add('hidden');
+        screens[key].classList.remove('active');
+      }
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // --- Loading & Error Helpers ---
+  function showLoading(title, message) {
+    elements.loadingTitle.textContent = title || 'Processing...';
+    elements.loadingMsg.textContent = message || 'Please wait a moment.';
+    elements.loadingOverlay.classList.remove('hidden');
+  }
+
+  function hideLoading() {
+    elements.loadingOverlay.classList.add('hidden');
+  }
+
+  function showError(msg) {
+    elements.errorBannerText.textContent = msg;
+    elements.errorBanner.classList.remove('hidden');
+  }
+
+  function hideError() {
+    elements.errorBanner.classList.add('hidden');
+  }
+
+  elements.errorBannerClose.addEventListener('click', hideError);
+
+  // --- FE-001: Landing Screen ---
+  elements.ctaStart.addEventListener('click', () => {
+    showScreen('upload');
+  });
+
+  elements.btnBackLanding.addEventListener('click', () => {
+    showScreen('landing');
+  });
+
+  // --- FE-002: Upload Screen (Client-side Pre-checks) ---
+  function handleSelectedFile(file) {
+    hideError();
+    if (!file) return;
+
+    // Validate type (JPEG / PNG)
+    const validTypes = ['image/jpeg', 'image/png', 'image/jpg'];
+    if (!validTypes.includes(file.type)) {
+      showError('Unsupported format. Please select a JPEG or PNG image.');
+      return;
+    }
+
+    // Validate size (10 MB max)
+    const maxSize = 10 * 1024 * 1024;
+    if (file.size > maxSize) {
+      showError('File is too large. Maximum file size is 10 MB.');
+      return;
+    }
+
+    state.selectedFile = file;
+
+    // Preview
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      elements.imagePreview.src = e.target.result;
+      elements.dropzonePrompt.classList.add('hidden');
+      elements.previewWrapper.classList.remove('hidden');
+      elements.btnUpload.disabled = false;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  elements.fileInput.addEventListener('change', (e) => {
+    if (e.target.files && e.target.files[0]) {
+      handleSelectedFile(e.target.files[0]);
+    }
+  });
+
+  // Drag and drop events
+  elements.dropzone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    elements.dropzone.classList.add('dragover');
+  });
+
+  elements.dropzone.addEventListener('dragleave', () => {
+    elements.dropzone.classList.remove('dragover');
+  });
+
+  elements.dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    elements.dropzone.classList.remove('dragover');
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleSelectedFile(e.dataTransfer.files[0]);
+    }
+  });
+
+  elements.btnChangePhoto.addEventListener('click', (e) => {
+    e.stopPropagation();
+    elements.fileInput.value = '';
+    state.selectedFile = null;
+    elements.btnUpload.disabled = true;
+    elements.previewWrapper.classList.add('hidden');
+    elements.dropzonePrompt.classList.remove('hidden');
+    elements.fileInput.click();
+  });
+
+  // Photo analysis trigger
+  elements.btnUpload.addEventListener('click', async () => {
+    if (!state.selectedFile) return;
+
+    showLoading(
+      'Analyzing Facial Proportions',
+      'MediaPipe is detecting 478 landmarks and checking photo quality...'
+    );
+
+    const formData = new FormData();
+    formData.append('file', state.selectedFile);
+
+    try {
+      const response = await fetch('/api/analyze-photo', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const data = await response.json();
+      hideLoading();
+
+      if (!response.ok) {
+        showError(data.detail || 'Failed to process photo.');
+        return;
+      }
+
+      if (!data.passed) {
+        // Quality check failure -> FE-003
+        elements.qualityErrorMsg.textContent =
+          data.primary_error || 'Photo did not meet image quality standards.';
+        showScreen('qualityFailed');
+        return;
+      }
+
+      // Quality passed -> Save analysis and proceed to questions (FE-004)
+      state.analysisResult = data;
+      showScreen('questions');
+    } catch (err) {
+      hideLoading();
+      showError('Unable to connect to the backend server. Please check your connection.');
+    }
+  });
+
+  // --- FE-003: Quality Failure Screen ---
+  elements.btnRetryUpload.addEventListener('click', () => {
+    elements.fileInput.value = '';
+    state.selectedFile = null;
+    elements.btnUpload.disabled = true;
+    elements.previewWrapper.classList.add('hidden');
+    elements.dropzonePrompt.classList.remove('hidden');
+    showScreen('upload');
+  });
+
+  // --- FE-004: Questions Screen ---
+  elements.preferencesForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const textureEl = document.querySelector('input[name="hair_texture"]:checked');
+    const maintEl = document.querySelector('input[name="maintenance_preference"]:checked');
+
+    state.preferences.hair_texture = textureEl ? textureEl.value : 'straight';
+    state.preferences.maintenance_preference = maintEl ? maintEl.value : 'low';
+
+    showLoading(
+      'Evaluating Hairstyle Compatibility',
+      'Running compatibility scoring across 30 catalog entries...'
+    );
+
+    try {
+      const payload = {
+        face_shape: state.analysisResult.face_shape,
+        confidence: state.analysisResult.confidence,
+        probabilities: state.analysisResult.probabilities,
+        hair_texture: state.preferences.hair_texture,
+        maintenance_preference: state.preferences.maintenance_preference,
+        top_n: 8,
+      };
+
+      const res = await fetch('/api/recommend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const recs = await res.json();
+      hideLoading();
+
+      if (!res.ok) {
+        showError(recs.detail || 'Failed to calculate recommendations.');
+        return;
+      }
+
+      state.recommendations = recs;
+      renderResultsDashboard();
+      showScreen('results');
+    } catch (err) {
+      hideLoading();
+      showError('Network error while requesting recommendations.');
+    }
+  });
+
+  // --- FE-005: Results Dashboard ---
+  function renderResultsDashboard() {
+    const shape = state.analysisResult.face_shape || 'Oval';
+    const confPct = Math.round((state.analysisResult.confidence || 0.9) * 100);
+
+    elements.detectedShapeName.textContent = shape.toUpperCase();
+    elements.detectedShapeConfidence.textContent = `${confPct}% Confidence`;
+
+    elements.recommendationsContainer.innerHTML = '';
+
+    state.recommendations.forEach((item) => {
+      const card = document.createElement('div');
+      card.className = 'recommendation-card';
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
+
+      card.innerHTML = `
+        <div>
+          <span class="rec-rank-badge">#${item.rank} MATCH</span>
+          <div class="rec-title">${item.style_name}</div>
+          <div class="rec-desc">${item.description}</div>
+        </div>
+        <div class="rec-score-box">
+          <div class="rec-score-pct">${item.compatibility_percentage}%</div>
+          <span class="rec-view-link">View Details →</span>
+        </div>
+      `;
+
+      card.addEventListener('click', () => {
+        openStyleDetail(item);
+      });
+
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openStyleDetail(item);
+        }
+      });
+
+      elements.recommendationsContainer.appendChild(card);
+    });
+  }
+
+  elements.btnRefineInputs.addEventListener('click', () => {
+    showScreen('questions');
+  });
+
+  // --- FE-006: Style Detail Screen ---
+  async function openStyleDetail(item) {
+    state.selectedStyle = item;
+
+    elements.detailRankBadge.textContent = `#${item.rank} Match`;
+    elements.detailStyleName.textContent = item.style_name;
+    elements.detailStyleDesc.textContent = item.description;
+    elements.detailScorePct.textContent = `${item.compatibility_percentage}%`;
+
+    // Factor Breakdown Bars
+    const bd = item.score_breakdown || { face_shape: 0.9, texture: 1.0, maintenance: 1.0 };
+    const facePct = Math.round(bd.face_shape * 100);
+    const textPct = Math.round(bd.texture * 100);
+    const maintPct = Math.round(bd.maintenance * 100);
+
+    elements.barValFace.textContent = `${facePct}%`;
+    elements.barFillFace.style.width = `${facePct}%`;
+
+    elements.barValTexture.textContent = `${textPct}%`;
+    elements.barFillTexture.style.width = `${textPct}%`;
+
+    elements.barValMaint.textContent = `${maintPct}%`;
+    elements.barFillMaint.style.width = `${maintPct}%`;
+
+    // Request Explanation
+    elements.detailExplanationBody.textContent = 'Generating tailored explanation...';
+    showScreen('detail');
+
+    try {
+      const expPayload = {
+        style_id: item.style_id,
+        face_shape: state.analysisResult.face_shape,
+        hair_texture: state.preferences.hair_texture,
+        maintenance_preference: state.preferences.maintenance_preference,
+        compatibility_percentage: item.compatibility_percentage,
+      };
+
+      const res = await fetch('/api/explain', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(expPayload),
+      });
+
+      if (res.ok) {
+        const expData = await res.json();
+        elements.detailExplanationHeadline.textContent = expData.headline;
+        elements.detailExplanationBody.textContent = expData.why_it_works;
+        elements.detailStylingTip.textContent = expData.styling_tip;
+      } else {
+        const errorData = await res.json().catch(() => ({}));
+        showError(
+          errorData.detail ||
+            'Could not generate an explanation for this style. You can still view the barber sheet.'
+        );
+        elements.detailExplanationHeadline.textContent = 'Explanation unavailable';
+        elements.detailExplanationBody.textContent =
+          'The recommendation is still valid, but the explanation service did not respond. Please try again.';
+        elements.detailStylingTip.textContent = 'Try again in a moment.';
+      }
+    } catch (err) {
+      showError('Network error while loading the style explanation.');
+      elements.detailExplanationHeadline.textContent = 'Explanation unavailable';
+      elements.detailExplanationBody.textContent =
+        'The recommendation is still valid, but the explanation could not be loaded. Please try again.';
+      elements.detailStylingTip.textContent = 'Try again in a moment.';
+    }
+  }
+
+  elements.btnBackToResults.addEventListener('click', () => {
+    showScreen('results');
+  });
+
+  elements.btnGetBarberSheet.addEventListener('click', () => {
+    renderBarberSheet(state.selectedStyle);
+    showScreen('barberSheet');
+  });
+
+  // --- FE-007: Barber Sheet Screen ---
+  function renderBarberSheet(item) {
+    const sheet = item.barber_sheet;
+
+    elements.barberSheetTitle.textContent = item.style_name.toUpperCase();
+    elements.barberSides.textContent = sheet.sides_guard;
+    elements.barberTop.textContent = sheet.top_length;
+    elements.barberTechnique.textContent = sheet.texture_technique;
+    elements.barberFinish.textContent = sheet.finish_product;
+    elements.barberInterval.textContent = `Touch-up every ${sheet.maintenance_interval_weeks} weeks`;
+  }
+
+  elements.btnBackToDetail.addEventListener('click', () => {
+    showScreen('detail');
+  });
+
+  elements.btnCompareOthers.addEventListener('click', () => {
+    showScreen('results');
+  });
+
+  elements.btnCopyBarber.addEventListener('click', () => {
+    const item = state.selectedStyle;
+    if (!item) return;
+
+    const sheet = item.barber_sheet;
+    const summaryText =
+      `BARBER INSTRUCTION SHEET: ${item.style_name.toUpperCase()}\n` +
+      `• Sides & Back: ${sheet.sides_guard}\n` +
+      `• Top & Crown:  ${sheet.top_length}\n` +
+      `• Technique:    ${sheet.texture_technique}\n` +
+      `• Product:      ${sheet.finish_product}\n` +
+      `• Maintenance:  Every ${sheet.maintenance_interval_weeks} weeks\n` +
+      `Matched via HairSense AI.`;
+
+    navigator.clipboard
+      .writeText(summaryText)
+      .then(() => {
+        const originalText = elements.btnCopyBarber.innerHTML;
+        elements.btnCopyBarber.innerHTML = '<span>✓ Copied to Clipboard!</span>';
+        setTimeout(() => {
+          elements.btnCopyBarber.innerHTML = originalText;
+        }, 2200);
+      })
+      .catch(() => {
+        showError('Unable to access clipboard.');
+      });
+  });
+})();

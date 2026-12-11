@@ -23,6 +23,8 @@ def draw_debug_image(image_path: str, output_path: str) -> None:
     h, w = image.shape[:2]
 
     print(f"Image: {image_path} ({w}x{h})")
+    if result.inference_time_ms is not None:
+        print(f"Inference: {result.inference_time_ms:.2f} ms")
     print(f"Faces detected: {result.face_count}")
 
     for i, face in enumerate(result.faces):
@@ -49,7 +51,9 @@ def draw_debug_image(image_path: str, output_path: str) -> None:
             pt = (int(lm.x * w), int(lm.y * h))
             cv2.circle(image, pt, 4, color, -1)
 
-        print(f"  Face {i}: bbox width={bbox.width:.3f} height={bbox.height:.3f}")
+        print(f"\nFace {i}")
+        print(f"  Landmarks: {len(face.landmarks)}")
+        print(f"  BBox: {bbox.width:.3f} × {bbox.height:.3f}")
 
     cv2.imwrite(output_path, image)
     print(f"Wrote annotated image to {output_path}")

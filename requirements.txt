@@ -1,0 +1,20 @@
+# Core runtime
+fastapi==0.139.2
+uvicorn==0.51.0
+python-multipart==0.0.32
+
+# Computer vision / ML
+mediapipe==0.10.35
+opencv-python==5.0.0.93
+numpy==2.5.1
+scikit-learn==1.9.0
+skl2onnx==1.20.0
+onnx==1.22.0
+onnxruntime==1.27.0
+pillow==12.3.0
+pandas==3.0.3
+joblib==1.5.3
+
+# Tests
+pytest==9.1.1
+httpx==0.28.1

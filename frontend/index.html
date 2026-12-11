@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HairSense — AI Hairstyle Recommendations & Barber Instructions</title>
+  <meta name="description" content="Discover your face shape, explore personalized haircut recommendations, and get barber-ready instructions.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <!-- Ambient Glow Background -->
+  <div class="ambient-glow glow-1"></div>
+  <div class="ambient-glow glow-2"></div>
+  <div class="ambient-glow glow-3"></div>
+
+  <!-- Main Container -->
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="logo-group">
+        <div class="logo-icon">✂️</div>
+        <span class="logo-text">Hair<span>Sense</span></span>
+      </div>
+      <div class="header-badges">
+        <span class="badge badge-accent">V1 Prototype</span>
+        <span class="badge badge-subtle">Photos not saved</span>
+      </div>
+    </header>
+
+    <!-- Error Banner -->
+    <div id="error-banner" class="error-banner hidden" role="alert">
+      <span class="error-icon">⚠️</span>
+      <span id="error-banner-text" class="error-text">Network error occurred.</span>
+      <button id="error-banner-close" class="close-btn" aria-label="Dismiss error">&times;</button>
+    </div>
+
+    <!-- MAIN SCREENS CONTAINER -->
+    <main id="main-content" class="content-frame">
+
+      <!-- SCREEN 1: LANDING (FE-001) -->
+      <section id="screen-landing" class="screen-view active">
+        <div class="hero-content">
+          <div class="pill-badge">Next-Gen Hairstyle Matching</div>
+          <h1 class="hero-title">Hairstyle ideas that fit your face shape.</h1>
+          <p class="hero-subtitle">
+            Upload one photo to estimate your face shape, then get explainable hairstyle
+            suggestions and barber-ready notes. Results are exploratory while the model is
+            still being validated on real photos.
+          </p>
+
+          <div class="feature-pills">
+            <div class="feature-item">
+              <span class="feat-icon">📐</span>
+              <div>
+                <strong>478 Face Landmarks</strong>
+                <span>Millimeter-precise facial ratios</span>
+              </div>
+            </div>
+            <div class="feature-item">
+              <span class="feat-icon">⚡</span>
+              <div>
+                <strong>Transparent Scoring</strong>
+                <span>Ranked catalog of 30 curated cuts</span>
+              </div>
+            </div>
+            <div class="feature-item">
+              <span class="feat-icon">💈</span>
+              <div>
+                <strong>Barber-Ready Cards</strong>
+                <span>Exact guard sizes & techniques</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-cta-box">
+            <button id="cta-start" class="btn btn-primary btn-large">
+              <span>Find My Best Hairstyle</span>
+              <span class="arrow-icon">→</span>
+            </button>
+            <p class="privacy-note">🔒 Photos are processed by the application and are not intentionally saved.</p>
+            <p class="privacy-note">Prototype: face-shape estimates are exploratory, not validated biometric measurements.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 2: UPLOAD (FE-002) -->
+      <section id="screen-upload" class="screen-view hidden">
+        <div class="screen-header">
+          <button id="btn-back-landing" class="btn-ghost back-btn">← Back</button>
+          <h2>Upload Your Photo</h2>
+          <p>Front-facing, well-lit photo with neutral expression.</p>
+        </div>
+
+        <div class="upload-workspace">
+          <div id="dropzone" class="dropzone-area">
+            <input type="file" id="file-input" accept="image/jpeg,image/png,image/jpg" class="file-input-hidden" aria-label="Upload photo">
+            
+            <div id="dropzone-prompt" class="dropzone-prompt">
+              <div class="upload-icon-circle">📸</div>
+              <p class="upload-prompt-title">Drag & drop your photo here</p>
+              <p class="upload-prompt-sub">or <span class="highlight-link">browse files</span> from your device</p>
+              <div class="upload-guidelines">
+                <span>✓ JPEG or PNG</span>
+                <span>✓ Up to 10 MB</span>
+                <span>✓ Direct eye level</span>
+              </div>
+            </div>
+
+            <div id="preview-wrapper" class="preview-wrapper hidden">
+              <img id="image-preview" src="" alt="Selected portrait preview" class="image-preview">
+              <button id="btn-change-photo" class="btn btn-secondary btn-sm change-photo-btn">Choose Different Photo</button>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button id="btn-upload" class="btn btn-primary btn-large" disabled>
+              <span>Analyze Face & Quality</span>
+              <span class="arrow-icon">→</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 3: QUALITY CHECK FAILED (FE-003) -->
+      <section id="screen-quality-failed" class="screen-view hidden">
+        <div class="status-card failure-card">
+          <div class="status-icon failure-icon">⚠️</div>
+          <h2>Photo Quality Check Failed</h2>
+          <p class="failure-intro">We couldn't reliably calculate your facial geometry because:</p>
+          
+          <div class="error-callout-box">
+            <p id="quality-error-message" class="error-main-msg">Photo is too blurry.</p>
+          </div>
+
+          <div class="quality-tips-box">
+            <h3>How to fix this:</h3>
+            <ul id="quality-tips-list" class="tips-list">
+              <li>Ensure your camera lens is clean and steady.</li>
+              <li>Face a natural light source (e.g., a window) to avoid deep shadows.</li>
+              <li>Look directly at the camera at eye level (avoid steep tilt).</li>
+              <li>Ensure only one face is visible in the frame.</li>
+            </ul>
+          </div>
+
+          <div class="action-row">
+            <button id="btn-retry-upload" class="btn btn-primary btn-large">
+              <span>Try Another Photo</span>
+              <span class="arrow-icon">→</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 4: QUESTIONS (FE-004) -->
+      <section id="screen-questions" class="screen-view hidden">
+        <div class="screen-header">
+          <div class="step-indicator">Step 2 of 3</div>
+          <h2>Tell Us About Your Hair</h2>
+          <p>Takes 10 seconds. Helps tailor the scoring algorithm to your day-to-day routine.</p>
+        </div>
+
+        <form id="preferences-form" class="preferences-form">
+          <!-- Question 1: Texture -->
+          <div class="question-block">
+            <label class="question-label">1. What is your natural hair texture?</label>
+            <div class="chips-grid" id="texture-selector">
+              <label class="chip-option">
+                <input type="radio" name="hair_texture" value="straight" checked>
+                <div class="chip-card">
+                  <span class="chip-emoji">➖</span>
+                  <span class="chip-title">Straight</span>
+                  <span class="chip-desc">Lays flat or fine</span>
+                </div>
+              </label>
+              <label class="chip-option">
+                <input type="radio" name="hair_texture" value="wavy">
+                <div class="chip-card">
+                  <span class="chip-emoji">〰️</span>
+                  <span class="chip-title">Wavy</span>
+                  <span class="chip-desc">Gentle S-waves</span>
+                </div>
+              </label>
+              <label class="chip-option">
+                <input type="radio" name="hair_texture" value="curly">
+                <div class="chip-card">
+                  <span class="chip-emoji">➰</span>
+                  <span class="chip-title">Curly</span>
+                  <span class="chip-desc">Defined ringlets</span>
+                </div>
+              </label>
+              <label class="chip-option">
+                <input type="radio" name="hair_texture" value="coily">
+                <div class="chip-card">
+                  <span class="chip-emoji">🌀</span>
+                  <span class="chip-title">Coily</span>
+                  <span class="chip-desc">Tight zig-zags</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Question 2: Maintenance -->
+          <div class="question-block">
+            <label class="question-label">2. How much styling effort do you prefer?</label>
+            <div class="chips-grid chips-3" id="maintenance-selector">
+              <label class="chip-option">
+                <input type="radio" name="maintenance_preference" value="low" checked>
+                <div class="chip-card">
+                  <span class="chip-emoji">⚡</span>
+                  <span class="chip-title">Low Effort</span>
+                  <span class="chip-desc">Wake up & go (&lt;2 min)</span>
+                </div>
+              </label>
+              <label class="chip-option">
+                <input type="radio" name="maintenance_preference" value="medium">
+                <div class="chip-card">
+                  <span class="chip-emoji">⏱️</span>
+                  <span class="chip-title">Moderate</span>
+                  <span class="chip-desc">Product & quick style (5 min)</span>
+                </div>
+              </label>
+              <label class="chip-option">
+                <input type="radio" name="maintenance_preference" value="high">
+                <div class="chip-card">
+                  <span class="chip-emoji">✨</span>
+                  <span class="chip-title">High Precision</span>
+                  <span class="chip-desc">Blow-dry & high-hold pomade</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button type="submit" id="btn-submit-preferences" class="btn btn-primary btn-large">
+              <span>Calculate My Best Styles</span>
+              <span class="arrow-icon">→</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- SCREEN 5: RESULTS DASHBOARD (FE-005) -->
+      <section id="screen-results" class="screen-view hidden">
+        <div class="results-header">
+          <div class="detected-badge-box">
+            <span class="detected-label">Detected Face Shape</span>
+            <div class="detected-value-row">
+              <span id="detected-shape-name" class="shape-title">Oval</span>
+              <span id="detected-shape-confidence" class="confidence-badge">91% Confidence</span>
+            </div>
+          </div>
+          <button id="btn-refine-inputs" class="btn-ghost btn-sm">Adjust Preferences</button>
+        </div>
+
+        <div class="results-section-title-row">
+          <h3>Top Recommended Hairstyles</h3>
+          <span class="results-count">Sorted by geometric compatibility</span>
+        </div>
+
+        <!-- Ranked Recommendations Grid -->
+        <div id="recommendations-container" class="recommendations-grid">
+          <!-- Dynamic cards injected via JavaScript -->
+        </div>
+      </section>
+
+      <!-- SCREEN 6: STYLE DETAIL (FE-006) -->
+      <section id="screen-detail" class="screen-view hidden">
+        <div class="screen-header detail-nav-header">
+          <button id="btn-back-to-results" class="btn-ghost back-btn">← Back to Recommendations</button>
+        </div>
+
+        <div class="style-detail-card">
+          <div class="detail-header-row">
+            <div>
+              <span id="detail-rank-badge" class="rank-pill">#1 Match</span>
+              <h2 id="detail-style-name" class="detail-title">French Crop</h2>
+              <p id="detail-style-desc" class="detail-desc">Short textured cut with a blunt or textured fringe.</p>
+            </div>
+            <div class="detail-score-circle">
+              <span id="detail-score-pct" class="score-number">96%</span>
+              <span class="score-label">Fit Score</span>
+            </div>
+          </div>
+
+          <!-- Explanation Section -->
+          <div class="explanation-box">
+            <div class="explanation-headline" id="detail-explanation-headline">
+              Why the French Crop suits you
+            </div>
+            <p id="detail-explanation-body" class="explanation-body">
+              Loading tailored explanation...
+            </p>
+            <div class="styling-tip-callout">
+              <span class="tip-icon">💡</span>
+              <div>
+                <strong>Barber Tip:</strong>
+                <span id="detail-styling-tip">Towel dry and use matte clay for piecey texture.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Score Breakdown -->
+          <div class="score-breakdown-box">
+            <h4>Compatibility Factor Breakdown</h4>
+            <div class="breakdown-bars">
+              <div class="bar-group">
+                <div class="bar-label-row">
+                  <span>Face Geometry Alignment (50% wt)</span>
+                  <span id="bar-val-face">98%</span>
+                </div>
+                <div class="bar-track"><div id="bar-fill-face" class="bar-fill" style="width: 98%;"></div></div>
+              </div>
+              <div class="bar-group">
+                <div class="bar-label-row">
+                  <span>Hair Texture Match (30% wt)</span>
+                  <span id="bar-val-texture">100%</span>
+                </div>
+                <div class="bar-track"><div id="bar-fill-texture" class="bar-fill" style="width: 100%;"></div></div>
+              </div>
+              <div class="bar-group">
+                <div class="bar-label-row">
+                  <span>Maintenance Preference (20% wt)</span>
+                  <span id="bar-val-maint">100%</span>
+                </div>
+                <div class="bar-track"><div id="bar-fill-maint" class="bar-fill" style="width: 100%;"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- CTA to Barber Sheet -->
+          <div class="detail-cta-row">
+            <button id="btn-get-barber-sheet" class="btn btn-primary btn-large">
+              <span>View Barber Instruction Sheet</span>
+              <span class="arrow-icon">💈</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 7: BARBER SHEET (FE-007) -->
+      <section id="screen-barber-sheet" class="screen-view hidden">
+        <div class="screen-header detail-nav-header">
+          <button id="btn-back-to-detail" class="btn-ghost back-btn">← Back to Style Overview</button>
+        </div>
+
+        <div class="barber-sheet-card">
+          <div class="barber-sheet-banner">
+            <div>
+              <span class="barber-badge">OFFICIAL BARBER INSTRUCTIONS</span>
+              <h2 id="barber-sheet-title" class="barber-title">FRENCH CROP</h2>
+            </div>
+            <div class="barber-pole-icon">💈</div>
+          </div>
+
+          <p class="barber-intro">
+            Show this screen directly to your barber or stylist before they pick up the clippers.
+          </p>
+
+          <div class="barber-spec-grid">
+            <div class="spec-cell">
+              <span class="spec-label">SIDES &amp; BACK GUARD</span>
+              <strong id="barber-sides" class="spec-value">#1 to #2 mid-skin fade</strong>
+            </div>
+            <div class="spec-cell">
+              <span class="spec-label">TOP LENGTH &amp; CROWN</span>
+              <strong id="barber-top" class="spec-value">1.5 - 2 inches</strong>
+            </div>
+            <div class="spec-cell full-width">
+              <span class="spec-label">CUTTING TECHNIQUE</span>
+              <strong id="barber-technique" class="spec-value">Point cut on top with blunt micro-fringe</strong>
+            </div>
+            <div class="spec-cell full-width">
+              <span class="spec-label">RECOMMENDED FINISH PRODUCT</span>
+              <strong id="barber-finish" class="spec-value">Matte clay or texturizing powder</strong>
+            </div>
+            <div class="spec-cell full-width highlight-cell">
+              <span class="spec-label">MAINTENANCE CYCLE</span>
+              <strong id="barber-interval" class="spec-value">Touch-up every 3 weeks</strong>
+            </div>
+          </div>
+
+          <div class="barber-actions">
+            <button id="btn-copy-barber" class="btn btn-secondary">
+              <span>📋 Copy Summary to Clipboard</span>
+            </button>
+            <button id="btn-compare-others" class="btn btn-ghost">
+              <span>Compare Another Style</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- LOADING OVERLAY (FE-008) -->
+  <div id="loading-overlay" class="loading-overlay hidden" aria-live="assertive" role="alert">
+    <div class="loading-card">
+      <div class="scanner-circle">
+        <div class="scan-beam"></div>
+      </div>
+      <h3 id="loading-title">Analyzing Facial Geometry</h3>
+      <p id="loading-msg">Extracting 478 landmarks and evaluating image quality...</p>
+      <div class="loading-bar-track">
+        <div class="loading-bar-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

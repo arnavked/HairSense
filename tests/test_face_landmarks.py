@@ -52,6 +52,12 @@ class TestFaceLandmarkExtractor(unittest.TestCase):
         self.assertEqual(result.image_width, 640)
         self.assertEqual(result.image_height, 480)
 
+    def test_inference_time_is_recorded(self):
+        blank = np.zeros((480, 640, 3), dtype=np.uint8)
+        result = self.extractor.extract(blank)
+        self.assertIsNotNone(result.inference_time_ms)
+        self.assertGreater(result.inference_time_ms, 0)
+
     def test_empty_image_raises(self):
         with self.assertRaises(ValueError):
             self.extractor.extract(np.zeros((0, 0, 3), dtype=np.uint8))
