@@ -27,6 +27,11 @@ dist/
 *.onnx.tmp
 *.log
 
+# Local environment/secrets
+.env
+.env.*
+!.env.example
+
 # Generated debug/test artifacts
 /debug_output.jpg
 

@@ -1,0 +1,32 @@
+.git
+.github
+.gitignore
+.venv
+venv
+env
+__pycache__
+*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+htmlcov
+
+# Local datasets and generated artifacts
+archive (7).zip
+archive (7)
+face shape detector
+data/processed
+data/face_shape_features.csv
+
+# Test fixtures and development files
+tests
+sample_images
+indian_male.jpg
+debug_output.jpg
+scripts
+
+# Local secrets/configuration
+.env
+.env.*
+!.env.example

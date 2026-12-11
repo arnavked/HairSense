@@ -10,10 +10,6 @@ import numpy as np
 from vision.quality import (
     QualityChecker,
     QualityIssueCode,
-    QualityIssueSeverity,
-    compute_blur_score,
-    compute_lighting_metrics,
-    estimate_head_pose,
 )
 from vision.face_landmarks import FaceLandmarkExtractor
 from vision.schemas import BoundingBox, FaceDetectionResult, FaceResult, Landmark

@@ -2,8 +2,6 @@
 Unit tests for Recommendation Engine (RE-001 to RE-006).
 """
 
-import json
-import os
 import unittest
 
 from recommendation.engine import (
@@ -12,7 +10,6 @@ from recommendation.engine import (
     extract_recommendation_features,
     load_catalog,
 )
-from recommendation.schemas import HairstyleEntry, RecommendationInput, UserPreferences
 
 
 class TestRecommendationEngine(unittest.TestCase):

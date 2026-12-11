@@ -12,7 +12,7 @@ import sys
 import cv2
 
 from vision.face_landmarks import FaceLandmarkExtractor
-from vision.landmark_groups import FACE_OVAL, CHEEKBONE_LEFT, CHEEKBONE_RIGHT, CHIN, FOREHEAD_CENTER
+from vision.landmark_groups import CHEEKBONE_LEFT, CHEEKBONE_RIGHT, CHIN, FOREHEAD_CENTER
 
 
 def draw_debug_image(image_path: str, output_path: str) -> None:

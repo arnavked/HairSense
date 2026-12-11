@@ -5,7 +5,6 @@ Integration and unit tests for Backend API (BE-001 to BE-008).
 import os
 import unittest
 import cv2
-import numpy as np
 from fastapi.testclient import TestClient
 
 from api.app import app

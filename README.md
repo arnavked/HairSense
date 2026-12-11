@@ -1,5 +1,7 @@
 # HairSense
 
+[![CI](https://github.com/arnavked/HairSense/actions/workflows/ci.yml/badge.svg)](https://github.com/arnavked/HairSense/actions/workflows/ci.yml)
+
 **From a face photo to hairstyle ideas you can explain to your barber.**
 
 HairSense is a prototype for a photo-based face-shape and hairstyle recommendation tool. It explores how facial landmarks and proportions can support hairstyle suggestions, while making the reasoning behind those suggestions clear. The project is still being validated: the current real-photo results are exploratory and are not a measure of production accuracy.
@@ -79,7 +81,7 @@ The supplied dataset covers five classes and contains no Diamond examples. A rea
 
 ### 1. Set up Python
 
-Use Python 3.10 or newer. Dependencies are pinned in `requirements.txt`:
+Use Python 3.10 or newer. Runtime dependencies are pinned in `requirements.txt`; test and lint tools are in `requirements-dev.txt`.
 
 ```bash
 git clone https://github.com/arnavked/HairSense.git
@@ -98,6 +100,9 @@ source .venv/bin/activate
 
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
+
+# For development and tests:
+python -m pip install -r requirements-dev.txt
 ```
 
 ### 2. Download the MediaPipe model
@@ -153,6 +158,19 @@ The API reads a few optional environment variables:
 | `HAIRSENSE_TRUST_PROXY` | unset | Set to `1` only behind a trusted reverse proxy that sets `X-Forwarded-For`. |
 
 The rate limiter is in-memory and per-process. For a multi-worker or multi-instance deployment, use a shared store such as Redis.
+
+#### Run with Docker
+
+```bash
+docker build -t hairsense .
+docker run --rm -p 8000:8000 hairsense
+```
+
+The image runs as an unprivileged user and includes a `/health` healthcheck. The model files under `models/` are baked into the image; local datasets, test fixtures, and generated outputs are excluded via `.dockerignore`. Copy `.env.example` to `.env` if you need to override the defaults (the app reads environment variables directly; Docker users can pass them with `--env-file .env`).
+
+#### Continuous integration
+
+`.github/workflows/ci.yml` runs on pushes to `main`/`codex/**` and on pull requests. It installs the pinned dependencies, runs `ruff check .`, and runs `pytest -q`.
 
 ### 5. Run the five-class real-photo pilot
 
@@ -221,6 +239,11 @@ The evaluator rejects incomplete class coverage, non-blind or unadjudicated labe
 | `models/face_shape_classifier.onnx` | Six-class synthetic-baseline ONNX model used by the API. |
 | `models/face_shape_classifier_meta.json` | Class order, feature names, and model data-source metadata. |
 | `requirements.txt` | Pinned runtime and test dependencies. |
+| `requirements-dev.txt` | Runtime dependencies plus lint tooling. |
+| `pyproject.toml` | Pytest and Ruff configuration. |
+| `Dockerfile` / `.dockerignore` | Container build and excluded local artifacts. |
+| `.env.example` | Documented environment variables and safe defaults. |
+| `.github/workflows/ci.yml` | Lint-and-test CI pipeline. |
 | `LICENSE` | MIT license. |
 | `data/face_shape_exploratory_results.md` | Five-class pilot metrics and limitations. |
 | `data/face_shape_dataset_audit.md` | Uploaded dataset audit and preparation notes. |

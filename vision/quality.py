@@ -23,12 +23,11 @@ import numpy as np
 
 from vision.face_landmarks import FaceLandmarkExtractor
 from vision.landmark_groups import (
-    CHIN,
     EYE_LEFT_OUTER,
     EYE_RIGHT_OUTER,
     NOSE_TIP,
 )
-from vision.schemas import BoundingBox, FaceDetectionResult, FaceResult, Landmark
+from vision.schemas import FaceDetectionResult, FaceResult, Landmark
 
 
 class QualityIssueSeverity(str, Enum):

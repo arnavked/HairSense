@@ -8,9 +8,8 @@ directly to a barber, per PRD FR-14 and Frontend Spec Section 3.7.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
 
-from recommendation.schemas import BarberSheet, HairstyleEntry
+from recommendation.schemas import HairstyleEntry
 
 
 @dataclass(frozen=True)

@@ -13,7 +13,7 @@ from vision.face_features import (
     features_to_vector,
 )
 from vision.face_landmarks import FaceLandmarkExtractor
-from vision.schemas import Landmark, BoundingBox, FaceResult
+from vision.schemas import Landmark
 
 
 class TestFaceFeaturesAndClassifier(unittest.TestCase):

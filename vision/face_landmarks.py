@@ -23,7 +23,6 @@ Deliberately NOT included here (out of scope for Bucket 1, see PRD Section
 
 import os
 import time
-from typing import Optional
 
 import cv2
 import numpy as np

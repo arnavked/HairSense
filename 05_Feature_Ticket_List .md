@@ -89,6 +89,8 @@ Legend: ✅ Done · 🔄 In Progress · ⬜ Not Started
 |---|---|---|---|
 | XC-001 | HTTPS/TLS on all endpoints | ⬜ Not Started | Local development only. |
 | XC-002 | End-to-end test: full flow from upload to barber sheet | ✅ Done | Passes; validates orchestration, not model accuracy. |
+| XC-003 | Automated CI (lint + tests) | ✅ Done | GitHub Actions workflow added; runs Ruff and Pytest. |
+| XC-004 | Containerized deployment | 🔄 In Progress | Dockerfile and `.dockerignore` added; not yet built or deployed. |
 
 ---
 

@@ -30,18 +30,16 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field, field_validator
 
-from barber.generator import BarberInstructionCard, BarberSheetGenerator
-from explanation.engine import ExplanationInput, ExplanationResult, TemplateExplanationEngine
+from barber.generator import BarberSheetGenerator
+from explanation.engine import ExplanationInput, TemplateExplanationEngine
 from recommendation.engine import (
-    CompatibilityScorer,
     RecommendationRanker,
     extract_recommendation_features,
     load_catalog,
 )
-from recommendation.schemas import HairstyleEntry, RecommendationItem
 from vision.face_classifier import FaceShapeClassifier
 from vision.face_landmarks import FaceLandmarkExtractor
-from vision.quality import QualityChecker, QualityIssueSeverity
+from vision.quality import QualityChecker
 
 # SA-10 Privacy-Safe Logging Configuration
 logging.basicConfig(

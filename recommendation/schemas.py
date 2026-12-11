@@ -4,8 +4,8 @@ Data models and schemas for the hairstyle recommendation engine.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Literal, Optional
+from dataclasses import dataclass
+from typing import Literal
 
 
 HairTexture = Literal["straight", "wavy", "curly", "coily"]

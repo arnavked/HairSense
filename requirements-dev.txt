@@ -1,0 +1,8 @@
+-r requirements.txt
+
+# Tests
+pytest==9.1.1
+httpx==0.28.1
+
+# Tooling
+ruff==0.17.7

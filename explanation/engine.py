@@ -11,12 +11,10 @@ are ever passed to explanation logic or LLMs; no photos or landmarks.
 
 from __future__ import annotations
 
-import os
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Optional
 
-from recommendation.schemas import HairstyleEntry, RecommendationInput
 
 
 @dataclass(frozen=True)

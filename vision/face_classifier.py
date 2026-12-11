@@ -16,9 +16,8 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import dataclass
-from typing import Optional, Sequence, Union
+from typing import Sequence, Union
 
-import numpy as np
 import onnxruntime as ort
 
 from vision.face_features import extract_face_shape_features, features_to_vector
