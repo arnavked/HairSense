@@ -66,3 +66,37 @@ jobs:
             echo "::error title=pytest failure::$message"
           fi
           exit "$status"
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: lint-and-test
+    timeout-minutes: 25
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t hairsense:ci .
+
+      - name: Run container and check health
+        run: |
+          docker run -d --name hairsense-ci -p 8000:8000 hairsense:ci
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/health; then
+              echo
+              curl -fsS http://127.0.0.1:8000/api/styles > /dev/null
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Container did not become healthy in time" >&2
+          exit 1
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker logs hairsense-ci
+
+      - name: Stop container
+        if: always()
+        run: docker rm -f hairsense-ci || true

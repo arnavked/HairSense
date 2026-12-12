@@ -188,7 +188,7 @@ See [deploy/README.md](deploy/README.md) for certificate, DNS, and operational n
 
 #### Continuous integration
 
-`.github/workflows/ci.yml` runs on pushes to `main`/`codex/**` and on pull requests. It installs the pinned dependencies, runs `ruff check .`, and runs `python -m pytest -q`.
+`.github/workflows/ci.yml` runs on pushes to `main`/`codex/**` and on pull requests. It installs the pinned dependencies, runs `ruff check .`, and runs `python -m pytest -q`. A second job then builds the Docker image, starts the container, and verifies `/health` and `/api/styles` respond.
 
 ### 5. Run the five-class real-photo pilot
 

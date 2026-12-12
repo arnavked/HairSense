@@ -6,10 +6,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# OpenCV and MediaPipe runtime libraries.
+# OpenCV and MediaPipe runtime libraries (kept in sync with CI).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         libgl1 libglib2.0-0 libsm6 libxext6 libxrender1 \
+        libegl1 libgles2 libgomp1 libx11-6 libxcb1 libxfixes3 libxi6 \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
