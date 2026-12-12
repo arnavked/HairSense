@@ -67,7 +67,7 @@ Legend: ✅ Done · 🔄 In Progress · ⬜ Not Started
 | BE-005 | Barber sheet endpoint | ✅ Done | |
 | BE-006 | Rate limiting on upload/analysis endpoints | 🔄 In Progress | `/api`-scoped limiter with stale-bucket pruning and `Retry-After`; still in-memory and per-process. |
 | BE-007 | Logging: ensure no raw photo/landmark data is logged (per SA-10) | ✅ Done | Client IPs are no longer logged. |
-| BE-008 | Ensure photos are not persisted beyond request lifecycle (per SA-1) | ✅ Done | Upload spooling/temp files should be confirmed in deployment. |
+| BE-008 | Ensure photos are not persisted beyond request lifecycle (per SA-1) | ✅ Done | Upload spooling/temp files should be confirmed in deployment. API responses are also marked `Cache-Control: no-store`. |
 
 ## Frontend
 

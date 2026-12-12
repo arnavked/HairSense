@@ -184,6 +184,33 @@ async def rate_limiting_and_privacy_logging_middleware(request: Request, call_ne
     return response
 
 
+@app.middleware("http")
+async def security_and_cache_headers_middleware(request: Request, call_next):
+    """
+    Add baseline security headers at the app layer so a deployment without a
+    reverse proxy still gets them. API responses are never cached because they
+    derive from an uploaded photo; static assets can be cached briefly.
+    """
+    response = await call_next(request)
+
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault(
+        "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
+    )
+
+    path = request.url.path
+    if path.startswith("/api/") or path == "/health":
+        response.headers.setdefault("Cache-Control", "no-store")
+    elif path.startswith("/static/"):
+        response.headers.setdefault("Cache-Control", "public, max-age=3600")
+    else:
+        response.headers.setdefault("Cache-Control", "no-cache")
+
+    return response
+
+
 # Pipeline Services (Lazy Singletons)
 _extractor: Optional[FaceLandmarkExtractor] = None
 _classifier: Optional[FaceShapeClassifier] = None

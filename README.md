@@ -177,7 +177,7 @@ The image runs as an unprivileged user and includes a `/health` healthcheck. The
 
 #### Deploy behind HTTPS
 
-`docker-compose.yml` and `deploy/nginx.conf` provide a starting point: nginx terminates TLS, redirects HTTP to HTTPS, sets security headers, caps uploads at 12 MB, and forwards to the app over the internal network. Place certificates in `deploy/certs/` (git-ignored) and replace `example.com` in the config.
+`docker-compose.yml` and `deploy/nginx.conf` provide a starting point: nginx terminates TLS, redirects HTTP to HTTPS, sets HSTS and a content security policy, caps uploads at 12 MB, and forwards to the app over the internal network. Place certificates in `deploy/certs/` (git-ignored) and replace `example.com` in the config. The app also sets baseline security headers itself and marks API responses `Cache-Control: no-store`, so a bare deployment without nginx is not left uncached by browsers.
 
 ```bash
 docker compose up -d --build
