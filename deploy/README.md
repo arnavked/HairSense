@@ -1,0 +1,65 @@
+# Deployment Notes
+
+This directory holds a minimal HTTPS reverse-proxy setup. It is a starting point,
+not a turnkey production deployment.
+
+## What is included
+
+- `../docker-compose.yml` builds the app image and runs it behind nginx.
+- `nginx.conf` terminates TLS, redirects HTTP to HTTPS, applies security headers,
+  caps upload size at 12 MB, and forwards requests to the app over the internal
+  network.
+- The app service is only exposed inside the compose network; only nginx publishes
+  ports 80 and 443.
+- `HAIRSENSE_TRUST_PROXY=1` is set for the app because the only direct client is
+  nginx. Do not enable it when the app is reachable directly.
+
+## Before the first run
+
+1. Point a DNS `A`/`AAAA` record at the host and replace every `example.com` in
+   `deploy/nginx.conf` with your domain.
+2. Obtain certificates. With certbot:
+
+   ```bash
+   sudo certbot certonly --standalone -d example.com
+   ```
+
+   Then copy `fullchain.pem` and `privkey.pem` into `deploy/certs/` (ignored by
+   git) or mount the host's `/etc/letsencrypt/live/<domain>/` directory there.
+
+3. Create a `.env` next to `docker-compose.yml` with at least:
+
+   ```dotenv
+   HAIRSENSE_ALLOWED_ORIGINS=https://example.com
+   ```
+
+   Add the optional `HAIRSENSE_LLM_*` variables only if you have reviewed the
+   provider's retention policy. See the security document and `.env.example`.
+
+4. Validate the compose file and start the services:
+
+   ```bash
+   docker compose config
+   docker compose up -d --build
+   ```
+
+5. Check the deployment:
+
+   ```bash
+   curl https://example.com/health
+   curl -I http://example.com        # expect a 301 redirect
+   ```
+
+   `/health` reports the active `explanation_mode` (`template` or `llm`).
+
+## Operational limits
+
+- The rate limiter is in memory and per process. Before running multiple workers
+  or replicas, move limits to a shared store such as Redis.
+- The app keeps uploaded photos in memory for the request and does not write them
+  to disk, but the host and any proxy may keep access logs. Review retention with
+  the operator.
+- Model quality is still exploratory; a successful deployment does not mean the
+  face-shape predictions are validated on real photos.
+- This setup does not include certificate renewal, backups, monitoring, or WAF.
+  Add those before public production use.

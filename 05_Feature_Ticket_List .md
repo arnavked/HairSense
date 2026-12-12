@@ -90,10 +90,10 @@ Legend: ✅ Done · 🔄 In Progress · ⬜ Not Started
 
 | ID | Ticket | Status | Notes |
 |---|---|---|---|
-| XC-001 | HTTPS/TLS on all endpoints | ⬜ Not Started | Local development only. |
+| XC-001 | HTTPS/TLS on all endpoints | 🔄 In Progress | nginx TLS config and compose stack added under `deploy/`; not yet deployed or validated on a host. |
 | XC-002 | End-to-end test: full flow from upload to barber sheet | ✅ Done | Passes; validates orchestration, not model accuracy. |
 | XC-003 | Automated CI (lint + tests) | ✅ Done | GitHub Actions workflow added; runs Ruff and Pytest. |
-| XC-004 | Containerized deployment | 🔄 In Progress | Dockerfile and `.dockerignore` added; not yet built or deployed. |
+| XC-004 | Containerized deployment | 🔄 In Progress | Dockerfile, `.dockerignore`, `docker-compose.yml`, and nginx reverse-proxy config added; Docker is unavailable here, so the image and compose stack remain unbuilt. |
 
 ---
 

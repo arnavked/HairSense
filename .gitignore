@@ -32,6 +32,9 @@ dist/
 .env.*
 !.env.example
 
+# TLS certificates and private keys
+/deploy/certs/
+
 # Generated debug/test artifacts
 /debug_output.jpg
 

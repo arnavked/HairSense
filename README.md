@@ -175,6 +175,17 @@ docker run --rm -p 8000:8000 hairsense
 
 The image runs as an unprivileged user and includes a `/health` healthcheck. The model files under `models/` are baked into the image; local datasets, test fixtures, and generated outputs are excluded via `.dockerignore`. Copy `.env.example` to `.env` if you need to override the defaults (the app reads environment variables directly; Docker users can pass them with `--env-file .env`).
 
+#### Deploy behind HTTPS
+
+`docker-compose.yml` and `deploy/nginx.conf` provide a starting point: nginx terminates TLS, redirects HTTP to HTTPS, sets security headers, caps uploads at 12 MB, and forwards to the app over the internal network. Place certificates in `deploy/certs/` (git-ignored) and replace `example.com` in the config.
+
+```bash
+docker compose up -d --build
+curl https://your-domain.example/health
+```
+
+See [deploy/README.md](deploy/README.md) for certificate, DNS, and operational notes. This configuration has not been built or deployed in this environment; validate it on the target host before relying on it.
+
 #### Continuous integration
 
 `.github/workflows/ci.yml` runs on pushes to `main`/`codex/**` and on pull requests. It installs the pinned dependencies, runs `ruff check .`, and runs `python -m pytest -q`.
