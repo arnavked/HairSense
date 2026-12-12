@@ -42,6 +42,8 @@ Since V1 has no user accounts, access control is minimal by design:
 - SA-10: Logs must not contain raw photo data or full landmark coordinates — logging should be limited to non-identifying operational data (timestamps, success/failure, latency)
 - SA-11: LLM API calls (Explanation Engine) must not transmit the raw photo — only the derived, non-identifying feature set (face shape, texture, maintenance preference, style name/description, compatibility percentage) is sent to the LLM provider
 - SA-12: LLM polishing is disabled unless the operator sets `HAIRSENSE_LLM_API_KEY`. Any provider error, timeout, or malformed response falls back to the deterministic template explanation. The API never logs the key or the full prompt body.
+- SA-13: API responses derived from a photo are served with `Cache-Control: no-store` so shared caches and browser history do not retain them. Static assets may be cached briefly.
+- SA-14: The app sets baseline security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`). The bundled nginx configuration adds HSTS and a content security policy; deployments must keep these headers when using a different proxy.
 
 ## 6. LLM Provider Decision
 
