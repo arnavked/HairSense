@@ -40,10 +40,19 @@ Since V1 has no user accounts, access control is minimal by design:
 - SA-8: API endpoints rate-limited to prevent abuse (e.g. repeated large photo uploads)
 - SA-9: Uploaded file validation: type/size checks before processing (reject non-image files, oversized uploads)
 - SA-10: Logs must not contain raw photo data or full landmark coordinates — logging should be limited to non-identifying operational data (timestamps, success/failure, latency)
-- SA-11: LLM API calls (Explanation Engine) should not transmit the raw photo — only the derived, non-identifying feature set (face shape, texture, maintenance preference, style name) is sent to the LLM provider
+- SA-11: LLM API calls (Explanation Engine) must not transmit the raw photo — only the derived, non-identifying feature set (face shape, texture, maintenance preference, style name/description, compatibility percentage) is sent to the LLM provider
+- SA-12: LLM polishing is disabled unless the operator sets `HAIRSENSE_LLM_API_KEY`. Any provider error, timeout, or malformed response falls back to the deterministic template explanation. The API never logs the key or the full prompt body.
 
-## 6. Open Questions (blocking finalization of this document)
+## 6. LLM Provider Decision
+
+The V1 Explanation Engine uses a provider-agnostic, OpenAI-compatible chat-completions interface:
+
+- The operator supplies the endpoint (`HAIRSENSE_LLM_BASE_URL`), model (`HAIRSENSE_LLM_MODEL`), and key (`HAIRSENSE_LLM_API_KEY`).
+- No provider-specific SDK is required; the app uses `httpx`.
+- The template explainer remains the default and the fallback.
+- Before enabling a provider in production, confirm that provider's input-retention and training-use policy, and document it here.
+
+## 7. Open Questions
 
 - **Are user accounts in scope for V1?** If yes, this document needs authentication, session management, and stored-data retention/deletion sections added. As currently scoped (stateless, no accounts), those sections are not applicable.
 - **Is a "save your results" feature in V1?** If yes, some persistent storage of non-photo data (face shape, style choices) would need its own retention and deletion policy.
-- **Which LLM provider will the Explanation Engine use in V1**, and what's their data retention policy for API inputs? This affects SA-11 and should be confirmed before implementation.

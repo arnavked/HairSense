@@ -11,9 +11,15 @@ are ever passed to explanation logic or LLMs; no photos or landmarks.
 
 from __future__ import annotations
 
+import json
+import logging
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Optional
+
+from explanation.llm import LLMClient, LLMError, LLMSettings, OpenAICompatibleClient
+
+logger = logging.getLogger(__name__)
 
 
 
@@ -135,17 +141,116 @@ class TemplateExplanationEngine(BaseExplanationEngine):
         )
 
 
+LLM_SYSTEM_PROMPT = """You are a hairstyle explanation assistant for a face-shape \
+recommendation prototype.
+
+Use ONLY the supplied style and preference fields. Do not infer or mention \
+identity, age, gender, ethnicity, health, attractiveness, or any biometric \
+measurement. Do not claim certainty: the face-shape estimate is exploratory.
+
+Return a JSON object with exactly these three string fields:
+- "headline": a short headline naming the style and the match percentage.
+- "why_it_works": 2-3 sentences connecting the face shape and hair texture to \
+the style.
+- "styling_tip": one practical styling sentence matching the maintenance level.
+
+Do not wrap the JSON in Markdown fences and do not add extra fields.
+"""
+
+
+def build_llm_user_prompt(exp_input: ExplanationInput) -> str:
+    """Build the privacy-safe prompt: no photos, landmarks, or identity fields."""
+    return (
+        f"Style: {exp_input.style_name}\n"
+        f"Catalog description: {exp_input.style_description}\n"
+        f"Face shape: {exp_input.face_shape}\n"
+        f"Hair texture: {exp_input.hair_texture}\n"
+        f"Maintenance preference: {exp_input.maintenance_preference}\n"
+        f"Compatibility: {exp_input.compatibility_percentage}%\n"
+    )
+
+
+def _clean_text(value: object, max_length: int) -> str:
+    if not isinstance(value, str):
+        return ""
+    cleaned = " ".join(value.split())
+    return cleaned[:max_length]
+
+
+def parse_llm_response(raw: str) -> tuple[str, str, str]:
+    """
+    Parse a JSON explanation, tolerating Markdown code fences.
+
+    Raises ValueError when the payload is not usable so the caller can fall
+    back to the template explanation.
+    """
+    text = raw.strip()
+    if text.startswith("```"):
+        lines = text.splitlines()
+        if lines and lines[0].startswith("```"):
+            lines = lines[1:]
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+        text = "\n".join(lines).strip()
+
+    data = json.loads(text)
+    if not isinstance(data, dict):
+        raise ValueError("LLM response was not a JSON object")
+
+    headline = _clean_text(data.get("headline"), 160)
+    why_it_works = _clean_text(data.get("why_it_works"), 800)
+    styling_tip = _clean_text(data.get("styling_tip"), 300)
+
+    if not headline or not why_it_works or not styling_tip:
+        raise ValueError("LLM response was missing required fields")
+
+    return headline, why_it_works, styling_tip
+
+
 class LLMPolishedExplanationEngine(BaseExplanationEngine):
     """
     EX-002, EX-003, EX-004: Explanation Engine with optional LLM polishing.
-    If an LLM API key / client is configured, polishes the explanation;
-    otherwise falls back gracefully to the TemplateExplanationEngine.
+
+    When ``HAIRSENSE_LLM_API_KEY`` is configured (or a client is injected), the
+    engine asks an OpenAI-compatible endpoint for a polished explanation. Any
+    failure, timeout, or malformed response falls back to the template engine.
+    Only non-identifying fields are sent (SA-11).
     """
 
-    def __init__(self, fallback_engine: Optional[BaseExplanationEngine] = None):
+    def __init__(
+        self,
+        fallback_engine: Optional[BaseExplanationEngine] = None,
+        client: Optional[LLMClient] = None,
+    ):
         self.fallback = fallback_engine or TemplateExplanationEngine()
+        if client is None:
+            settings = LLMSettings.from_env()
+            client = OpenAICompatibleClient(settings) if settings else None
+        self.client = client
+
+    @property
+    def enabled(self) -> bool:
+        return self.client is not None
 
     def generate(self, exp_input: ExplanationInput) -> ExplanationResult:
-        # Default V1 behavior: return the curated template explanation
-        # Per SA-11 and Tech Arch Section 5, LLM provider remains swappable
-        return self.fallback.generate(exp_input)
+        fallback = self.fallback.generate(exp_input)
+        if self.client is None:
+            return fallback
+
+        try:
+            raw = self.client.complete(
+                system_prompt=LLM_SYSTEM_PROMPT,
+                user_prompt=build_llm_user_prompt(exp_input),
+            )
+            headline, why_it_works, styling_tip = parse_llm_response(raw)
+        except (LLMError, ValueError, OSError):
+            logger.warning("LLM explanation unavailable; using template fallback")
+            return fallback
+
+        full_text = f"{headline}\n\n{why_it_works}\n\nStyling Tip: {styling_tip}"
+        return ExplanationResult(
+            headline=headline,
+            why_it_works=why_it_works,
+            styling_tip=styling_tip,
+            full_text=full_text,
+        )

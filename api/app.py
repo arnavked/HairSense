@@ -31,7 +31,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field, field_validator
 
 from barber.generator import BarberSheetGenerator
-from explanation.engine import ExplanationInput, TemplateExplanationEngine
+from explanation.engine import ExplanationInput, LLMPolishedExplanationEngine
 from recommendation.engine import (
     RecommendationRanker,
     extract_recommendation_features,
@@ -173,7 +173,7 @@ _extractor: Optional[FaceLandmarkExtractor] = None
 _classifier: Optional[FaceShapeClassifier] = None
 _quality_checker: Optional[QualityChecker] = None
 _ranker: Optional[RecommendationRanker] = None
-_explanation_engine: Optional[TemplateExplanationEngine] = None
+_explanation_engine: Optional[LLMPolishedExplanationEngine] = None
 
 
 def get_extractor() -> FaceLandmarkExtractor:
@@ -204,10 +204,10 @@ def get_ranker() -> RecommendationRanker:
     return _ranker
 
 
-def get_explanation_engine() -> TemplateExplanationEngine:
+def get_explanation_engine() -> LLMPolishedExplanationEngine:
     global _explanation_engine
     if _explanation_engine is None:
-        _explanation_engine = TemplateExplanationEngine()
+        _explanation_engine = LLMPolishedExplanationEngine()
     return _explanation_engine
 
 
@@ -270,7 +270,13 @@ class ExplainRequest(BaseModel):
 
 @app.get("/health")
 def health_check():
-    return {"status": "ok", "service": "HairMatch API", "version": "1.0.0"}
+    engine = get_explanation_engine()
+    return {
+        "status": "ok",
+        "service": "HairMatch API",
+        "version": "1.0.0",
+        "explanation_mode": "llm" if engine.enabled else "template",
+    }
 
 
 @app.get("/api/styles")

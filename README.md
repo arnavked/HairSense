@@ -64,7 +64,7 @@ The V1 application assembles the full flow: `POST /api/analyze-photo` runs the q
 | Six-class model | An ONNX classifier baseline trained on synthetic feature distributions. Its synthetic score does not predict accuracy on real photos. |
 | Five-class real-photo pilot | A feature-only experiment using the uploaded Heart, Oblong, Oval, Round, and Square dataset. |
 | Label review | Scripts to prepare a blind review packet and summarize agreement after human reviewers complete it. |
-| Hairstyle guidance | A JSON hairstyle catalog, weighted recommendation scorer, template explanations, and a barber-sheet generator. |
+| Hairstyle guidance | A JSON hairstyle catalog, weighted recommendation scorer, template explanations, optional LLM polishing, and a barber-sheet generator. |
 | Backend API | FastAPI endpoints for health, catalog, photo analysis, recommendations, explanations, and barber sheets. |
 | Frontend | A static browser app covering landing, upload, quality-failure, questions, results, style detail, and barber sheet screens. |
 | Tests | Pytest coverage for API, end-to-end flow, recommendations, explanations, barber sheets, quality checks, landmarks, and the classifier. |
@@ -156,8 +156,15 @@ The API reads a few optional environment variables:
 | `HAIRSENSE_RATE_LIMIT_WINDOW` | `60` | Rate-limit window in seconds. |
 | `HAIRSENSE_ALLOWED_ORIGINS` | `http://localhost:8000,http://127.0.0.1:8000` | Comma-separated CORS origins. |
 | `HAIRSENSE_TRUST_PROXY` | unset | Set to `1` only behind a trusted reverse proxy that sets `X-Forwarded-For`. |
+| `HAIRSENSE_LLM_API_KEY` | unset | Enables opt-in LLM explanation polishing when set. |
+| `HAIRSENSE_LLM_BASE_URL` | `https://api.openai.com/v1` | OpenAI-compatible API base URL. |
+| `HAIRSENSE_LLM_MODEL` | `gpt-4o-mini` | Chat-completions model name. |
+| `HAIRSENSE_LLM_TIMEOUT_SECONDS` | `8` | LLM request timeout. |
+| `HAIRSENSE_LLM_MAX_TOKENS` | `300` | Maximum response tokens. |
 
 The rate limiter is in-memory and per-process. For a multi-worker or multi-instance deployment, use a shared store such as Redis.
+
+LLM polishing is off by default. When enabled, only the face-shape label, hair texture, maintenance preference, style name/description, and compatibility percentage are sent; photos and landmarks never leave the device. Any provider error, timeout, or malformed response falls back to the deterministic template explanation. `/health` reports whether the active mode is `llm` or `template`.
 
 #### Run with Docker
 
@@ -231,7 +238,7 @@ The evaluator rejects incomplete class coverage, non-blind or unadjudicated labe
 | `api/app.py` | FastAPI application, request models, rate limiting, and endpoints. |
 | `frontend/` | Static browser frontend (`index.html`, `app.js`, `style.css`). |
 | `recommendation/` | Catalog schema, data models, and the scoring/ranking engine. |
-| `explanation/` | Template-based explanation interface and implementation. |
+| `explanation/` | Template explanation engine plus the opt-in OpenAI-compatible LLM client. |
 | `barber/` | Barber instruction card generator. |
 | `tests/` | Pytest suite for the API, end-to-end flow, and core modules. |
 | `scripts/` | Model training, feature preparation, label review, and evaluation workflows. |

@@ -24,6 +24,7 @@ class TestBackendAPI(unittest.TestCase):
         resp = self.client.get("/health")
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.json()["status"], "ok")
+        self.assertIn(resp.json()["explanation_mode"], {"llm", "template"})
 
     def test_list_styles(self):
         resp = self.client.get("/api/styles")

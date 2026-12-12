@@ -45,9 +45,9 @@ Legend: ✅ Done · 🔄 In Progress · ⬜ Not Started
 | ID | Ticket | Status | Notes |
 |---|---|---|---|
 | EX-001 | Define Explanation Engine interface (input/output contract) | ✅ Done | |
-| EX-002 | V1 implementation: template + LLM polishing | 🔄 In Progress | Template engine works; `LLMPolishedExplanationEngine` currently just delegates to the template fallback. |
-| EX-003 | Confirm LLM provider and data-handling approach (per Security doc open question) | ⬜ Not Started | Provider still an open question in the security document. |
-| EX-004 | Prompt for explanation generation (face shape + texture + style → explanation text) | ⬜ Not Started | No prompt or LLM call implemented. |
+| EX-002 | V1 implementation: template + LLM polishing | ✅ Done | Template engine is the default/fallback; opt-in LLM polishing is implemented. |
+| EX-003 | Confirm LLM provider and data-handling approach (per Security doc open question) | ✅ Done | Provider-agnostic OpenAI-compatible endpoint configured via environment; SA-11/SA-12 updated. |
+| EX-004 | Prompt for explanation generation (face shape + texture + style → explanation text) | ✅ Done | Structured JSON prompt sends only non-identifying preference fields. |
 
 ## Barber Sheet
 
