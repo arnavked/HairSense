@@ -83,8 +83,16 @@ if os.path.exists(FRONTEND_DIR):
         return FileResponse(os.path.join(FRONTEND_DIR, "index.html"))
 
 # BE-006: In-Memory Sliding Window Rate Limiter
-RATE_LIMIT_MAX_REQUESTS = int(os.getenv("HAIRSENSE_RATE_LIMIT_MAX", "30"))
-RATE_LIMIT_WINDOW_SECONDS = int(os.getenv("HAIRSENSE_RATE_LIMIT_WINDOW", "60"))
+def _env_positive_int(name: str, default: int) -> int:
+    try:
+        value = int(os.getenv(name, str(default)))
+    except ValueError:
+        return default
+    return value if value > 0 else default
+
+
+RATE_LIMIT_MAX_REQUESTS = _env_positive_int("HAIRSENSE_RATE_LIMIT_MAX", 30)
+RATE_LIMIT_WINDOW_SECONDS = _env_positive_int("HAIRSENSE_RATE_LIMIT_WINDOW", 60)
 TRUST_PROXY_HEADERS = os.getenv("HAIRSENSE_TRUST_PROXY", "").lower() in {
     "1",
     "true",
@@ -97,13 +105,21 @@ def _client_key(request: Request) -> str:
     """
     Identify the caller for rate limiting.
 
-    X-Forwarded-For is only honored when HAIRSENSE_TRUST_PROXY is explicitly
-    enabled, because untrusted clients can spoof that header.
+    Proxy headers are only honored when HAIRSENSE_TRUST_PROXY is explicitly
+    enabled, because untrusted clients can spoof them. When enabled, prefer
+    X-Real-IP (set by nginx to $remote_addr) and otherwise use the last
+    X-Forwarded-For hop, which is the one appended by the trusted proxy. Using
+    the first hop would let a client prepend a forged address.
     """
     if TRUST_PROXY_HEADERS:
+        real_ip = request.headers.get("x-real-ip")
+        if real_ip and real_ip.strip():
+            return real_ip.strip()
         forwarded = request.headers.get("x-forwarded-for")
         if forwarded:
-            return forwarded.split(",")[0].strip()
+            hops = [hop.strip() for hop in forwarded.split(",") if hop.strip()]
+            if hops:
+                return hops[-1]
     return request.client.host if request.client else "unknown"
 
 
