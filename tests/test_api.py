@@ -102,6 +102,16 @@ class TestBackendAPI(unittest.TestCase):
         self.assertEqual(recs[0]["rank"], 1)
         self.assertTrue(all(r["barber_sheet"] for r in recs))
         self.assertEqual(
+            set(recs[0]["score_breakdown"]),
+            {
+                "face_shape",
+                "texture",
+                "maintenance",
+                "specificity",
+                "maintenance_fit",
+            },
+        )
+        self.assertEqual(
             [r["rank"] for r in recs],
             list(range(1, 6)),
         )

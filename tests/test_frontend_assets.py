@@ -42,6 +42,16 @@ class TestFrontendAssets(unittest.TestCase):
         self.assertIn('role="status"', self.html)
         self.assertIn('aria-live="polite"', self.html)
 
+    def test_score_breakdown_lists_all_five_factors(self):
+        for label in (
+            "Face Geometry Alignment (50% wt)",
+            "Hair Texture Match (25% wt)",
+            "Maintenance Preference (15% wt)",
+            "Shape Specificity (5% wt)",
+            "Maintenance Interval Fit (5% wt)",
+        ):
+            self.assertIn(label, self.html)
+
     def test_question_groups_use_fieldset_and_legend(self):
         self.assertEqual(self.html.count('<fieldset class="question-block">'), 2)
         self.assertEqual(self.html.count('<legend class="question-label">'), 2)

@@ -36,7 +36,7 @@ Legend: ✅ Done · 🔄 In Progress · ⬜ Not Started
 | RE-001 | Define hairstyle catalog JSON schema | ✅ Done | |
 | RE-002 | Populate initial hairstyle catalog (target: ~30 entries) | ✅ Done | 30 entries. |
 | RE-003 | Feature Extraction stage: combine classifier output + user inputs | ✅ Done | |
-| RE-004 | Compatibility Scoring stage: weighted scoring function against catalog | ✅ Done | Secondary specificity and maintenance-interval signals break most ties; some styles can still share a percentage. |
+| RE-004 | Compatibility Scoring stage: weighted scoring function against catalog | ✅ Done | Secondary specificity and maintenance-interval signals break most ties; the style detail screen shows all five factor scores with their weights. |
 | RE-005 | Ranking stage: sort and return top-N scored entries | ✅ Done | |
 | RE-006 | Unit tests for scoring logic against known catalog entries | ✅ Done | |
 

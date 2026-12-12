@@ -87,6 +87,10 @@
     barValTexture: document.getElementById('bar-val-texture'),
     barFillMaint: document.getElementById('bar-fill-maint'),
     barValMaint: document.getElementById('bar-val-maint'),
+    barFillSpecificity: document.getElementById('bar-fill-specificity'),
+    barValSpecificity: document.getElementById('bar-val-specificity'),
+    barFillMaintFit: document.getElementById('bar-fill-maint-fit'),
+    barValMaintFit: document.getElementById('bar-val-maint-fit'),
     btnGetBarberSheet: document.getElementById('btn-get-barber-sheet'),
 
     // Screen 7: Barber Sheet
@@ -452,19 +456,26 @@
     elements.detailScorePct.textContent = `${item.compatibility_percentage}%`;
 
     // Factor Breakdown Bars
-    const bd = item.score_breakdown || { face_shape: 0.9, texture: 1.0, maintenance: 1.0 };
-    const facePct = Math.round(bd.face_shape * 100);
-    const textPct = Math.round(bd.texture * 100);
-    const maintPct = Math.round(bd.maintenance * 100);
+    const bd = item.score_breakdown || {
+      face_shape: 0.9,
+      texture: 1.0,
+      maintenance: 1.0,
+      specificity: 0.5,
+      maintenance_fit: 0.5,
+    };
+    const factors = [
+      [bd.face_shape ?? 0.9, elements.barValFace, elements.barFillFace],
+      [bd.texture ?? 1.0, elements.barValTexture, elements.barFillTexture],
+      [bd.maintenance ?? 1.0, elements.barValMaint, elements.barFillMaint],
+      [bd.specificity ?? 0.5, elements.barValSpecificity, elements.barFillSpecificity],
+      [bd.maintenance_fit ?? 0.5, elements.barValMaintFit, elements.barFillMaintFit],
+    ];
 
-    elements.barValFace.textContent = `${facePct}%`;
-    elements.barFillFace.style.width = `${facePct}%`;
-
-    elements.barValTexture.textContent = `${textPct}%`;
-    elements.barFillTexture.style.width = `${textPct}%`;
-
-    elements.barValMaint.textContent = `${maintPct}%`;
-    elements.barFillMaint.style.width = `${maintPct}%`;
+    factors.forEach(([score, valueEl, fillEl]) => {
+      const pct = Math.round(score * 100);
+      valueEl.textContent = `${pct}%`;
+      fillEl.style.width = `${pct}%`;
+    });
 
     // Request Explanation
     elements.detailExplanationBody.textContent = 'Generating tailored explanation...';

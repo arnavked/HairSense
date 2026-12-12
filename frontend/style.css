@@ -833,7 +833,13 @@ fieldset.question-block {
 
 .score-breakdown-box h4 {
   font-size: 15px;
+  margin-bottom: 8px;
+}
+
+.breakdown-note {
   margin-bottom: 16px;
+  color: var(--text-dim);
+  font-size: 12px;
 }
 
 .breakdown-bars {
