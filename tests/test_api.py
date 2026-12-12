@@ -23,8 +23,11 @@ class TestBackendAPI(unittest.TestCase):
     def test_health_check(self):
         resp = self.client.get("/health")
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(resp.json()["status"], "ok")
-        self.assertIn(resp.json()["explanation_mode"], {"llm", "template"})
+        body = resp.json()
+        self.assertEqual(body["status"], "ok")
+        self.assertIn(body["explanation_mode"], {"llm", "template"})
+        self.assertIn("training_data_source", body["model"])
+        self.assertIn("real_photo_validation", body["model"])
 
     def test_list_styles(self):
         resp = self.client.get("/api/styles")

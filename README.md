@@ -164,7 +164,7 @@ The API reads a few optional environment variables:
 
 The rate limiter is in-memory and per-process. For a multi-worker or multi-instance deployment, use a shared store such as Redis.
 
-LLM polishing is off by default. When enabled, only the face-shape label, hair texture, maintenance preference, style name/description, and compatibility percentage are sent; photos and landmarks never leave the device. Any provider error, timeout, or malformed response falls back to the deterministic template explanation. `/health` reports whether the active mode is `llm` or `template`.
+LLM polishing is off by default. When enabled, only the face-shape label, hair texture, maintenance preference, style name/description, and compatibility percentage are sent; photos and landmarks never leave the device. Any provider error, timeout, or malformed response falls back to the deterministic template explanation. `/health` reports whether the active mode is `llm` or `template`, and includes the classifier's `training_data_source` and `real_photo_validation` status so the current synthetic baseline is not mistaken for a validated model.
 
 #### Run with Docker
 

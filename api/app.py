@@ -14,10 +14,12 @@ Fulfills:
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import time
 from collections import defaultdict
+from functools import lru_cache
 from io import BytesIO
 from typing import Literal, Optional
 
@@ -311,6 +313,38 @@ class ExplainRequest(BaseModel):
     compatibility_percentage: int = Field(default=90, ge=0, le=100)
 
 
+MODEL_META_PATH = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "models",
+    "face_shape_classifier_meta.json",
+)
+
+
+@lru_cache(maxsize=1)
+def get_model_status() -> dict[str, str]:
+    """Expose model provenance so operators cannot mistake the baseline for a
+    validated classifier. Falls back to 'unknown' when metadata is unavailable."""
+    try:
+        with open(MODEL_META_PATH, encoding="utf-8") as handle:
+            meta = json.load(handle)
+    except (OSError, ValueError):
+        meta = {}
+
+    if not isinstance(meta, dict):
+        meta = {}
+
+    validation = meta.get("real_photo_validation") or {}
+    if isinstance(validation, dict):
+        validation_status = validation.get("status", "unknown")
+    else:
+        validation_status = validation
+
+    return {
+        "training_data_source": str(meta.get("training_data_source", "unknown")),
+        "real_photo_validation": str(validation_status or "unknown"),
+    }
+
+
 @app.get("/health")
 def health_check():
     engine = get_explanation_engine()
@@ -319,6 +353,7 @@ def health_check():
         "service": "HairMatch API",
         "version": "1.0.0",
         "explanation_mode": "llm" if engine.enabled else "template",
+        "model": get_model_status(),
     }
 
 
