@@ -18,7 +18,6 @@ import json
 import logging
 import os
 import time
-from collections import defaultdict
 from functools import lru_cache
 from io import BytesIO
 from typing import Literal, Optional
@@ -32,6 +31,7 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field, field_validator
 
+from api.rate_limit import build_rate_limiter_from_env
 from barber.generator import BarberSheetGenerator
 from explanation.engine import ExplanationInput, LLMPolishedExplanationEngine
 from recommendation.engine import (
@@ -84,23 +84,14 @@ if os.path.exists(FRONTEND_DIR):
     def serve_frontend():
         return FileResponse(os.path.join(FRONTEND_DIR, "index.html"))
 
-# BE-006: In-Memory Sliding Window Rate Limiter
-def _env_positive_int(name: str, default: int) -> int:
-    try:
-        value = int(os.getenv(name, str(default)))
-    except ValueError:
-        return default
-    return value if value > 0 else default
-
-
-RATE_LIMIT_MAX_REQUESTS = _env_positive_int("HAIRSENSE_RATE_LIMIT_MAX", 30)
-RATE_LIMIT_WINDOW_SECONDS = _env_positive_int("HAIRSENSE_RATE_LIMIT_WINDOW", 60)
+# BE-006: Sliding-window rate limiter. In-memory by default; set
+# HAIRSENSE_REDIS_URL to share limits across workers and replicas.
 TRUST_PROXY_HEADERS = os.getenv("HAIRSENSE_TRUST_PROXY", "").lower() in {
     "1",
     "true",
     "yes",
 }
-request_history: dict[str, list[float]] = defaultdict(list)
+rate_limiter = build_rate_limiter_from_env()
 
 
 def _client_key(request: Request) -> str:
@@ -125,51 +116,22 @@ def _client_key(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def _prune_request_history(now: float) -> None:
-    """Drop stale client buckets so the in-memory limiter cannot grow forever."""
-    cutoff = now - RATE_LIMIT_WINDOW_SECONDS
-    stale_keys = [
-        key
-        for key, timestamps in request_history.items()
-        if not timestamps or timestamps[-1] < cutoff
-    ]
-    for key in stale_keys:
-        request_history.pop(key, None)
-
-
 @app.middleware("http")
 async def rate_limiting_and_privacy_logging_middleware(request: Request, call_next):
     # Static assets and the frontend do not consume the API quota.
     is_api_request = request.url.path.startswith("/api/")
-    now = time.time()
 
     if is_api_request:
-        client_key = _client_key(request)
-        timestamps = [
-            t
-            for t in request_history[client_key]
-            if now - t < RATE_LIMIT_WINDOW_SECONDS
-        ]
-
-        if len(timestamps) >= RATE_LIMIT_MAX_REQUESTS:
-            retry_after = max(
-                1,
-                int(RATE_LIMIT_WINDOW_SECONDS - (now - timestamps[0])),
-            )
+        decision = rate_limiter.check(_client_key(request))
+        if not decision.allowed:
             # SA-10: do not log client IP addresses.
             logger.warning("Rate limit exceeded on %s", request.url.path)
             return Response(
                 content='{"detail":"Rate limit exceeded. Please wait a moment before trying again."}',
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 media_type="application/json",
-                headers={"Retry-After": str(retry_after)},
+                headers={"Retry-After": str(decision.retry_after)},
             )
-
-        timestamps.append(now)
-        request_history[client_key] = timestamps
-
-        if len(request_history) > 1000:
-            _prune_request_history(now)
 
     start_time = time.perf_counter()
     response = await call_next(request)

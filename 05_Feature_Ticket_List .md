@@ -65,7 +65,7 @@ Legend: ✅ Done · 🔄 In Progress · ⬜ Not Started
 | BE-003 | Recommendation endpoint (inputs: face shape, texture, maintenance → ranked results) | ✅ Done | Enums, probability bounds, confidence range, and top_n range enforced with Pydantic. |
 | BE-004 | Explanation endpoint | ✅ Done | Face shape, texture, maintenance, and compatibility percentage are validated. |
 | BE-005 | Barber sheet endpoint | ✅ Done | |
-| BE-006 | Rate limiting on upload/analysis endpoints | 🔄 In Progress | `/api`-scoped limiter with stale-bucket pruning and `Retry-After`; still in-memory and per-process. |
+| BE-006 | Rate limiting on upload/analysis endpoints | ✅ Done | `/api`-scoped limiter with stale-bucket pruning, `Retry-After`, and optional Redis backend (`HAIRSENSE_REDIS_URL`) for shared limits across workers/replicas. |
 | BE-007 | Logging: ensure no raw photo/landmark data is logged (per SA-10) | ✅ Done | Client IPs are no longer logged. |
 | BE-008 | Ensure photos are not persisted beyond request lifecycle (per SA-1) | ✅ Done | Upload spooling/temp files should be confirmed in deployment. API responses are also marked `Cache-Control: no-store`. |
 

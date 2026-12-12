@@ -2,6 +2,7 @@
 
 # Tests
 pytest==9.1.1
+fakeredis[lua]==2.41.0
 
 # Tooling
 ruff==0.17.7

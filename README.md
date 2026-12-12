@@ -161,6 +161,7 @@ The API reads a few optional environment variables:
 |---|---|---|
 | `HAIRSENSE_RATE_LIMIT_MAX` | `30` | Requests allowed per client per window. |
 | `HAIRSENSE_RATE_LIMIT_WINDOW` | `60` | Rate-limit window in seconds. |
+| `HAIRSENSE_REDIS_URL` | unset | Redis URL for shared rate limiting across workers/replicas (for example `redis://redis:6379/0`). Falls back to the in-process limiter if unset or unreachable. |
 | `HAIRSENSE_ALLOWED_ORIGINS` | `http://localhost:8000,http://127.0.0.1:8000` | Comma-separated CORS origins. |
 | `HAIRSENSE_TRUST_PROXY` | unset | Set to `1` only behind a trusted reverse proxy that sets `X-Real-IP` or appends to `X-Forwarded-For`. |
 | `HAIRSENSE_LLM_API_KEY` | unset | Enables opt-in LLM explanation polishing when set. |
@@ -169,7 +170,7 @@ The API reads a few optional environment variables:
 | `HAIRSENSE_LLM_TIMEOUT_SECONDS` | `8` | LLM request timeout. |
 | `HAIRSENSE_LLM_MAX_TOKENS` | `300` | Maximum response tokens. |
 
-The rate limiter is in-memory and per-process. For a multi-worker or multi-instance deployment, use a shared store such as Redis.
+The rate limiter defaults to a per-process in-memory window. Set `HAIRSENSE_REDIS_URL` to share limits across uvicorn workers or replicas; the Redis backend uses an atomic Lua script and falls back to the in-process limiter (logging a warning) if Redis is unreachable.
 
 LLM polishing is off by default. When enabled, only the face-shape label, hair texture, maintenance preference, style name/description, and compatibility percentage are sent; photos and landmarks are never sent to the LLM provider. Any provider error, timeout, or malformed response falls back to the deterministic template explanation. `/health` reports whether the active mode is `llm` or `template`, and includes the classifier's `training_data_source` and `real_photo_validation` status so the current synthetic baseline is not mistaken for a validated model.
 

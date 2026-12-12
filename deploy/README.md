@@ -54,8 +54,10 @@ not a turnkey production deployment.
 
 ## Operational limits
 
-- The rate limiter is in memory and per process. Before running multiple workers
-  or replicas, move limits to a shared store such as Redis.
+- The bundled compose stack includes Redis and sets `HAIRSENSE_REDIS_URL`, so
+  multiple app replicas share one rate-limit quota. Without Redis the limiter is
+  in memory and per process. If Redis is unreachable the app logs a warning and
+  falls back to the in-process limiter rather than failing requests.
 - The app processes each uploaded photo for the request and does not retain it.
   Large uploads may briefly use a temporary spool file; the host and any proxy may
   also keep access logs. Review retention with the operator.

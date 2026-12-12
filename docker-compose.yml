@@ -4,12 +4,18 @@ services:
     restart: unless-stopped
     expose:
       - "8000"
+    depends_on:
+      redis:
+        condition: service_healthy
     environment:
       # Only requests that actually arrive through nginx should trust X-Forwarded-For.
       HAIRSENSE_TRUST_PROXY: "1"
       HAIRSENSE_ALLOWED_ORIGINS: ${HAIRSENSE_ALLOWED_ORIGINS:-https://example.com}
       HAIRSENSE_RATE_LIMIT_MAX: ${HAIRSENSE_RATE_LIMIT_MAX:-30}
       HAIRSENSE_RATE_LIMIT_WINDOW: ${HAIRSENSE_RATE_LIMIT_WINDOW:-60}
+      # Shared limiter so multiple app replicas share one quota. Unset to fall
+      # back to the per-process in-memory limiter.
+      HAIRSENSE_REDIS_URL: ${HAIRSENSE_REDIS_URL:-redis://redis:6379/0}
       # Optional LLM explanation polishing. Leave unset to use templates only.
       HAIRSENSE_LLM_API_KEY: ${HAIRSENSE_LLM_API_KEY:-}
       HAIRSENSE_LLM_BASE_URL: ${HAIRSENSE_LLM_BASE_URL:-https://api.openai.com/v1}
@@ -27,6 +33,16 @@ services:
       interval: 30s
       timeout: 5s
       start_period: 20s
+      retries: 3
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 3s
       retries: 3
 
   nginx:

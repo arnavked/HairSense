@@ -6,6 +6,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from api import app as app_module
+from api.rate_limit import InMemoryRateLimiter
 
 
 class TestSecurityHeaders(unittest.TestCase):
@@ -36,13 +37,10 @@ class TestSecurityHeaders(unittest.TestCase):
                 )
 
     def test_rate_limited_response_keeps_headers(self):
-        app_module.request_history.clear()
-        with patch.object(app_module, "RATE_LIMIT_MAX_REQUESTS", 1):
-            try:
-                first = self.client.get("/api/styles")
-                second = self.client.get("/api/styles")
-            finally:
-                app_module.request_history.clear()
+        limiter = InMemoryRateLimiter(max_requests=1, window_seconds=60)
+        with patch.object(app_module, "rate_limiter", limiter):
+            first = self.client.get("/api/styles")
+            second = self.client.get("/api/styles")
 
         self.assertEqual(first.status_code, 200)
         self.assertEqual(second.status_code, 429)
