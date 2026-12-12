@@ -1,0 +1,7 @@
+# Training and evaluation only. The API runtime does not need these.
+-r requirements.txt
+
+scikit-learn==1.9.0
+skl2onnx==1.20.0
+onnx==1.22.0
+joblib==1.5.3

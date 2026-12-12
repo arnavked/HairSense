@@ -56,9 +56,9 @@ not a turnkey production deployment.
 
 - The rate limiter is in memory and per process. Before running multiple workers
   or replicas, move limits to a shared store such as Redis.
-- The app keeps uploaded photos in memory for the request and does not write them
-  to disk, but the host and any proxy may keep access logs. Review retention with
-  the operator.
+- The app processes each uploaded photo for the request and does not retain it.
+  Large uploads may briefly use a temporary spool file; the host and any proxy may
+  also keep access logs. Review retention with the operator.
 - Model quality is still exploratory; a successful deployment does not mean the
   face-shape predictions are validated on real photos.
 - This setup does not include certificate renewal, backups, monitoring, or WAF.

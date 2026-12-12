@@ -83,7 +83,7 @@ Barber Sheet
 - A skip link jumps to the main content, and focus moves to the active screen's heading after navigation so screen readers announce the change.
 - Screen changes and copy-to-clipboard actions are announced through a polite live region.
 - Color contrast, visible focus rings, and reduced-motion behavior are required; decorative animations must respect `prefers-reduced-motion`.
-- The landing screen includes a privacy notice, and the header exposes a privacy dialog covering in-memory photo processing, operational logs, exploratory estimates, and the fields sent when optional LLM explanations are enabled.
+- The landing screen includes a privacy notice, and the header exposes a privacy dialog covering per-request photo processing (including temporary spool files), operational logs, exploratory estimates, and the fields sent when optional LLM explanations are enabled.
 - No analytics, tracking cookies, or third-party scripts run by default.
 
 ## 5. Explicitly Out of Scope for V1 Frontend

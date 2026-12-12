@@ -83,7 +83,7 @@
               <span>Find My Best Hairstyle</span>
               <span class="arrow-icon">→</span>
             </button>
-            <p class="privacy-note">🔒 Photos are processed in memory and are not stored by this app. <button type="button" id="btn-privacy-note" class="link-button">Read privacy details</button></p>
+            <p class="privacy-note">🔒 Photos are processed per request and are not retained by this app. <button type="button" id="btn-privacy-note" class="link-button">Read privacy details</button></p>
             <p class="privacy-note">Prototype: face-shape estimates are exploratory, not validated biometric measurements.</p>
           </div>
         </div>
@@ -434,7 +434,7 @@
     <div class="privacy-dialog-inner">
       <h2 id="privacy-dialog-title">Privacy at a glance</h2>
       <ul class="privacy-list">
-        <li>The photo you upload is sent to this app's server, analyzed in memory, and is not written to disk by the app. It is discarded after the response.</li>
+        <li>The photo you upload is sent to this app's server and processed for that request. Large uploads may briefly use a temporary file, but the app does not keep a photo library or database of uploads. The request data is discarded after the response.</li>
         <li>The app has no user accounts and does not set tracking cookies.</li>
         <li>Operational logs may include timestamps, status, and latency. They do not include photo bytes or full landmark coordinates.</li>
         <li>Face-shape estimates are exploratory, not validated biometric measurements. Do not use them for medical, identity, or security decisions.</li>

@@ -103,7 +103,12 @@ python -m pip install -r requirements.txt
 
 # For development and tests:
 python -m pip install -r requirements-dev.txt
+
+# For training/evaluation scripts (scikit-learn, skl2onnx, ONNX):
+python -m pip install -r requirements-training.txt
 ```
+
+The API runtime intentionally excludes the training-only packages to keep the Docker image smaller.
 
 ### 2. Download the MediaPipe model
 
@@ -123,6 +128,8 @@ Invoke-WebRequest `
 ```
 
 ### 3. Generate the six-class synthetic baseline
+
+Install `requirements-training.txt` first, then run:
 
 ```bash
 python scripts/train_face_shape_classifier.py
@@ -164,7 +171,7 @@ The API reads a few optional environment variables:
 
 The rate limiter is in-memory and per-process. For a multi-worker or multi-instance deployment, use a shared store such as Redis.
 
-LLM polishing is off by default. When enabled, only the face-shape label, hair texture, maintenance preference, style name/description, and compatibility percentage are sent; photos and landmarks never leave the device. Any provider error, timeout, or malformed response falls back to the deterministic template explanation. `/health` reports whether the active mode is `llm` or `template`, and includes the classifier's `training_data_source` and `real_photo_validation` status so the current synthetic baseline is not mistaken for a validated model.
+LLM polishing is off by default. When enabled, only the face-shape label, hair texture, maintenance preference, style name/description, and compatibility percentage are sent; photos and landmarks are never sent to the LLM provider. Any provider error, timeout, or malformed response falls back to the deterministic template explanation. `/health` reports whether the active mode is `llm` or `template`, and includes the classifier's `training_data_source` and `real_photo_validation` status so the current synthetic baseline is not mistaken for a validated model.
 
 #### Run with Docker
 
@@ -192,7 +199,7 @@ See [deploy/README.md](deploy/README.md) for certificate, DNS, and operational n
 
 ### 5. Run the five-class real-photo pilot
 
-Place the dataset locally in the expected structure (`training_set/<class>/` and `testing_set/<class>/`) or point `--dataset` to its root. The face photos are not included in this repository.
+These steps need the training dependencies from `requirements-training.txt`. Place the dataset locally in the expected structure (`training_set/<class>/` and `testing_set/<class>/`) or point `--dataset` to its root. The face photos are not included in this repository.
 
 ```bash
 python scripts/prepare_face_shape_features.py --dataset "path/to/FaceShape Dataset"
@@ -256,12 +263,14 @@ The evaluator rejects incomplete class coverage, non-blind or unadjudicated labe
 | `data/hairstyles.json` | Structured hairstyle catalog. |
 | `models/face_shape_classifier.onnx` | Six-class synthetic-baseline ONNX model used by the API. |
 | `models/face_shape_classifier_meta.json` | Class order, feature names, and model data-source metadata. |
-| `requirements.txt` | Pinned runtime and test dependencies. |
-| `requirements-dev.txt` | Runtime dependencies plus lint tooling. |
+| `requirements.txt` | Pinned API runtime dependencies (no training packages). |
+| `requirements-dev.txt` | Runtime dependencies plus test and lint tooling. |
+| `requirements-training.txt` | Training/evaluation extras (scikit-learn, skl2onnx, ONNX, joblib). |
 | `pyproject.toml` | Pytest and Ruff configuration. |
 | `Dockerfile` / `.dockerignore` | Container build and excluded local artifacts. |
+| `docker-compose.yml` / `deploy/` | App plus nginx HTTPS reverse proxy and deployment notes. |
 | `.env.example` | Documented environment variables and safe defaults. |
-| `.github/workflows/ci.yml` | Lint-and-test CI pipeline. |
+| `.github/workflows/ci.yml` | Lint, test, Docker build, and container smoke-test CI pipeline. |
 | `LICENSE` | MIT license. |
 | `data/face_shape_exploratory_results.md` | Five-class pilot metrics and limitations. |
 | `data/face_shape_dataset_audit.md` | Uploaded dataset audit and preparation notes. |
