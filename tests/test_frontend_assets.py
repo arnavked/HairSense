@@ -42,6 +42,11 @@ class TestFrontendAssets(unittest.TestCase):
         self.assertIn('role="status"', self.html)
         self.assertIn('aria-live="polite"', self.html)
 
+    def test_estimates_are_labeled_exploratory(self):
+        self.assertIn("Classifier Confidence", self.html)
+        self.assertIn("Exploratory estimate", self.html)
+        self.assertIn("not a validated biometric measurement", self.html)
+
     def test_score_breakdown_lists_all_five_factors(self):
         for label in (
             "Face Geometry Alignment (50% wt)",

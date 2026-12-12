@@ -400,7 +400,7 @@
     const confPct = Math.round((state.analysisResult.confidence || 0.9) * 100);
 
     elements.detectedShapeName.textContent = shape.toUpperCase();
-    elements.detectedShapeConfidence.textContent = `${confPct}% Confidence`;
+    elements.detectedShapeConfidence.textContent = `${confPct}% Classifier Confidence`;
 
     elements.recommendationsContainer.innerHTML = '';
 
