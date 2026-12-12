@@ -67,7 +67,7 @@ The V1 application assembles the full flow: `POST /api/analyze-photo` runs the q
 | Hairstyle guidance | A JSON hairstyle catalog, weighted recommendation scorer, template explanations, optional LLM polishing, and a barber-sheet generator. |
 | Backend API | FastAPI endpoints for health, catalog, photo analysis, recommendations, explanations, and barber sheets. |
 | Frontend | A static browser app covering landing, upload, quality-failure, questions, results, style detail, and barber sheet screens, with keyboard navigation, screen-reader announcements, reduced-motion support, and an in-app privacy notice. |
-| Tests | Pytest coverage for API, end-to-end flow, recommendations, explanations, barber sheets, quality checks, landmarks, and the classifier. |
+| Tests | Pytest coverage for API, end-to-end flow, recommendations, explanations, barber sheets, quality checks, landmarks, the classifier, and static frontend integrity. |
 
 > **Status caveat:** the V1 app is assembled and tested locally, but the served classifier is still the synthetic-data baseline. The five-class real-photo pilot and the open validation work below are what stand between this prototype and a validated product.
 
