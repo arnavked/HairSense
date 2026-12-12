@@ -162,7 +162,7 @@ The API reads a few optional environment variables:
 | `HAIRSENSE_RATE_LIMIT_MAX` | `30` | Requests allowed per client per window. |
 | `HAIRSENSE_RATE_LIMIT_WINDOW` | `60` | Rate-limit window in seconds. |
 | `HAIRSENSE_ALLOWED_ORIGINS` | `http://localhost:8000,http://127.0.0.1:8000` | Comma-separated CORS origins. |
-| `HAIRSENSE_TRUST_PROXY` | unset | Set to `1` only behind a trusted reverse proxy that sets `X-Forwarded-For`. |
+| `HAIRSENSE_TRUST_PROXY` | unset | Set to `1` only behind a trusted reverse proxy that sets `X-Real-IP` or appends to `X-Forwarded-For`. |
 | `HAIRSENSE_LLM_API_KEY` | unset | Enables opt-in LLM explanation polishing when set. |
 | `HAIRSENSE_LLM_BASE_URL` | `https://api.openai.com/v1` | OpenAI-compatible API base URL. |
 | `HAIRSENSE_LLM_MODEL` | `gpt-4o-mini` | Chat-completions model name. |
