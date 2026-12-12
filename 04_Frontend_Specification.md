@@ -77,6 +77,15 @@ Barber Sheet
 - Error states (quality check failure, network failure) need explicit designs, not just a generic toast
 - No animations/interactions beyond standard loading and transition states are required for V1 — this is a functional-first spec, not a polish pass
 
+## 4.1 Accessibility and Privacy Requirements
+
+- Every screen is reachable and operable by keyboard alone, including the upload, texture, and maintenance selectors.
+- A skip link jumps to the main content, and focus moves to the active screen's heading after navigation so screen readers announce the change.
+- Screen changes and copy-to-clipboard actions are announced through a polite live region.
+- Color contrast, visible focus rings, and reduced-motion behavior are required; decorative animations must respect `prefers-reduced-motion`.
+- The landing screen includes a privacy notice, and the header exposes a privacy dialog covering in-memory photo processing, operational logs, exploratory estimates, and the fields sent when optional LLM explanations are enabled.
+- No analytics, tracking cookies, or third-party scripts run by default.
+
 ## 5. Explicitly Out of Scope for V1 Frontend
 
 - No live camera capture UI

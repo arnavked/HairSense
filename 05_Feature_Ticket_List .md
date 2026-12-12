@@ -82,6 +82,9 @@ Legend: ✅ Done · 🔄 In Progress · ⬜ Not Started
 | FE-007 | Barber sheet screen | ✅ Done | Calls `/api/barber-sheet/{style_id}` with a local fallback. |
 | FE-008 | Loading states across the flow | ✅ Done | |
 | FE-009 | Error states (network failure, generic backend error) | ✅ Done | Explanation failures now show an explicit state. |
+| FE-010 | Keyboard navigation, focus management, and screen-reader announcements | ✅ Done | Skip link, fieldset groups, focus moves to each screen heading, polite live status region. |
+| FE-011 | Respect reduced-motion preferences | ✅ Done | CSS media query disables animation/transition; JS scroll falls back to instant. |
+| FE-012 | In-app privacy notice | ✅ Done | Modal dialog covers in-memory processing, logs, exploratory estimates, and optional LLM fields. |
 
 ## Cross-Cutting
 

@@ -66,7 +66,7 @@ The V1 application assembles the full flow: `POST /api/analyze-photo` runs the q
 | Label review | Scripts to prepare a blind review packet and summarize agreement after human reviewers complete it. |
 | Hairstyle guidance | A JSON hairstyle catalog, weighted recommendation scorer, template explanations, optional LLM polishing, and a barber-sheet generator. |
 | Backend API | FastAPI endpoints for health, catalog, photo analysis, recommendations, explanations, and barber sheets. |
-| Frontend | A static browser app covering landing, upload, quality-failure, questions, results, style detail, and barber sheet screens. |
+| Frontend | A static browser app covering landing, upload, quality-failure, questions, results, style detail, and barber sheet screens, with keyboard navigation, screen-reader announcements, reduced-motion support, and an in-app privacy notice. |
 | Tests | Pytest coverage for API, end-to-end flow, recommendations, explanations, barber sheets, quality checks, landmarks, and the classifier. |
 
 > **Status caveat:** the V1 app is assembled and tested locally, but the served classifier is still the synthetic-data baseline. The five-class real-photo pilot and the open validation work below are what stand between this prototype and a validated product.
@@ -266,7 +266,7 @@ The repository currently contains both root-level face modules and the `vision/`
 3. Improve and re-evaluate the five-class pilot on clearer, independently reviewed data.
 4. Collect Diamond examples and build a balanced six-class real-photo training set.
 5. Replace the synthetic-baseline classifier with the validated real-photo model and improve recommendation tie-breaking so distinct styles do not all score the same.
-6. Add HTTPS/TLS, deployment configuration, and a privacy policy before exposing the app publicly.
+6. Add HTTPS/TLS and deployment configuration, and have the in-app privacy notice reviewed by the operator before exposing the app publicly.
 7. Consider visual try-on or salon tools only after the core classifier and recommendation quality have been validated.
 
 See [01_PRD_V1.md](01_PRD_V1.md), [02_Technical_Architecture.md](02_Technical_Architecture%20.md), and [05_Feature_Ticket_List.md](05_Feature_Ticket_List%20.md) for the broader product scope and implementation plan.

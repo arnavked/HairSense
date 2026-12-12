@@ -37,6 +37,13 @@
     loadingOverlay: document.getElementById('loading-overlay'),
     loadingTitle: document.getElementById('loading-title'),
     loadingMsg: document.getElementById('loading-msg'),
+    srStatus: document.getElementById('sr-status'),
+
+    // Privacy dialog
+    privacyDialog: document.getElementById('privacy-dialog'),
+    btnPrivacy: document.getElementById('btn-privacy'),
+    btnPrivacyNote: document.getElementById('btn-privacy-note'),
+    btnPrivacyClose: document.getElementById('btn-privacy-close'),
 
     // Screen 1: Landing
     ctaStart: document.getElementById('cta-start'),
@@ -94,7 +101,17 @@
     btnCompareOthers: document.getElementById('btn-compare-others'),
   };
 
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
   // --- Screen Navigation Helper ---
+  function announce(message) {
+    if (!elements.srStatus || !message) return;
+    elements.srStatus.textContent = '';
+    window.setTimeout(() => {
+      elements.srStatus.textContent = message;
+    }, 30);
+  }
+
   function showScreen(screenKey) {
     Object.keys(screens).forEach((key) => {
       if (key === screenKey) {
@@ -105,7 +122,23 @@
         screens[key].classList.remove('active');
       }
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    window.scrollTo({
+      top: 0,
+      behavior: prefersReducedMotion.matches ? 'auto' : 'smooth',
+    });
+
+    // Move keyboard focus to the new screen's heading so screen readers and
+    // keyboard users land in the right place.
+    const activeScreen = screens[screenKey];
+    const heading = activeScreen && activeScreen.querySelector('h1, h2');
+    if (heading) {
+      if (!heading.hasAttribute('tabindex')) {
+        heading.setAttribute('tabindex', '-1');
+      }
+      heading.focus({ preventScroll: true });
+      announce(heading.textContent.trim());
+    }
   }
 
   // --- Loading & Error Helpers ---
@@ -129,6 +162,57 @@
   }
 
   elements.errorBannerClose.addEventListener('click', hideError);
+
+  // --- Privacy Policy Dialog ---
+  let privacyTrigger = null;
+
+  function openPrivacyDialog(trigger) {
+    if (!elements.privacyDialog) return;
+    privacyTrigger = trigger || null;
+    if (typeof elements.privacyDialog.showModal === 'function') {
+      elements.privacyDialog.showModal();
+    } else {
+      elements.privacyDialog.setAttribute('open', '');
+    }
+    elements.btnPrivacyClose.focus();
+  }
+
+  function closePrivacyDialog() {
+    if (!elements.privacyDialog) return;
+    if (typeof elements.privacyDialog.close === 'function') {
+      elements.privacyDialog.close();
+    } else {
+      elements.privacyDialog.removeAttribute('open');
+    }
+    if (privacyTrigger) {
+      privacyTrigger.focus();
+      privacyTrigger = null;
+    }
+  }
+
+  if (elements.btnPrivacy) {
+    elements.btnPrivacy.addEventListener('click', () => openPrivacyDialog(elements.btnPrivacy));
+  }
+  if (elements.btnPrivacyNote) {
+    elements.btnPrivacyNote.addEventListener('click', () =>
+      openPrivacyDialog(elements.btnPrivacyNote)
+    );
+  }
+  if (elements.btnPrivacyClose) {
+    elements.btnPrivacyClose.addEventListener('click', closePrivacyDialog);
+  }
+  if (elements.privacyDialog) {
+    elements.privacyDialog.addEventListener('click', (e) => {
+      if (e.target === elements.privacyDialog) closePrivacyDialog();
+    });
+    // Fires for Escape and other native closes, restoring focus to the opener.
+    elements.privacyDialog.addEventListener('close', () => {
+      if (privacyTrigger) {
+        privacyTrigger.focus();
+        privacyTrigger = null;
+      }
+    });
+  }
 
   // --- FE-001: Landing Screen ---
   elements.ctaStart.addEventListener('click', () => {
@@ -321,6 +405,10 @@
       card.className = 'recommendation-card';
       card.setAttribute('role', 'button');
       card.setAttribute('tabindex', '0');
+      card.setAttribute(
+        'aria-label',
+        `View details for ${item.style_name}, ${item.compatibility_percentage}% match`
+      );
 
       card.innerHTML = `
         <div>
@@ -503,6 +591,7 @@
       .then(() => {
         const originalText = elements.btnCopyBarber.innerHTML;
         elements.btnCopyBarber.innerHTML = '<span>✓ Copied to Clipboard!</span>';
+        announce('Barber summary copied to clipboard.');
         setTimeout(() => {
           elements.btnCopyBarber.innerHTML = originalText;
         }, 2200);

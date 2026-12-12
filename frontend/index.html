@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
   <!-- Ambient Glow Background -->
   <div class="ambient-glow glow-1"></div>
   <div class="ambient-glow glow-2"></div>
@@ -27,6 +29,7 @@
       <div class="header-badges">
         <span class="badge badge-accent">V1 Prototype</span>
         <span class="badge badge-subtle">Photos not saved</span>
+        <button type="button" id="btn-privacy" class="badge badge-subtle badge-button">Privacy</button>
       </div>
     </header>
 
@@ -56,7 +59,7 @@
               <span class="feat-icon">📐</span>
               <div>
                 <strong>478 Face Landmarks</strong>
-                <span>Millimeter-precise facial ratios</span>
+                <span>Geometry-based facial ratios</span>
               </div>
             </div>
             <div class="feature-item">
@@ -80,7 +83,7 @@
               <span>Find My Best Hairstyle</span>
               <span class="arrow-icon">→</span>
             </button>
-            <p class="privacy-note">🔒 Photos are processed by the application and are not intentionally saved.</p>
+            <p class="privacy-note">🔒 Photos are processed in memory and are not stored by this app. <button type="button" id="btn-privacy-note" class="link-button">Read privacy details</button></p>
             <p class="privacy-note">Prototype: face-shape estimates are exploratory, not validated biometric measurements.</p>
           </div>
         </div>
@@ -96,13 +99,13 @@
 
         <div class="upload-workspace">
           <div id="dropzone" class="dropzone-area">
-            <input type="file" id="file-input" accept="image/jpeg,image/png,image/jpg" class="file-input-hidden" aria-label="Upload photo">
+            <input type="file" id="file-input" accept="image/jpeg,image/png,image/jpg" class="file-input-hidden" aria-label="Upload photo" aria-describedby="upload-guidelines">
             
             <div id="dropzone-prompt" class="dropzone-prompt">
               <div class="upload-icon-circle">📸</div>
               <p class="upload-prompt-title">Drag & drop your photo here</p>
               <p class="upload-prompt-sub">or <span class="highlight-link">browse files</span> from your device</p>
-              <div class="upload-guidelines">
+              <div class="upload-guidelines" id="upload-guidelines">
                 <span>✓ JPEG or PNG</span>
                 <span>✓ Up to 10 MB</span>
                 <span>✓ Direct eye level</span>
@@ -164,8 +167,8 @@
 
         <form id="preferences-form" class="preferences-form">
           <!-- Question 1: Texture -->
-          <div class="question-block">
-            <label class="question-label">1. What is your natural hair texture?</label>
+          <fieldset class="question-block">
+            <legend class="question-label">1. What is your natural hair texture?</legend>
             <div class="chips-grid" id="texture-selector">
               <label class="chip-option">
                 <input type="radio" name="hair_texture" value="straight" checked>
@@ -200,11 +203,11 @@
                 </div>
               </label>
             </div>
-          </div>
+          </fieldset>
 
           <!-- Question 2: Maintenance -->
-          <div class="question-block">
-            <label class="question-label">2. How much styling effort do you prefer?</label>
+          <fieldset class="question-block">
+            <legend class="question-label">2. How much styling effort do you prefer?</legend>
             <div class="chips-grid chips-3" id="maintenance-selector">
               <label class="chip-option">
                 <input type="radio" name="maintenance_preference" value="low" checked>
@@ -231,7 +234,7 @@
                 </div>
               </label>
             </div>
-          </div>
+          </fieldset>
 
           <div class="action-row">
             <button type="submit" id="btn-submit-preferences" class="btn btn-primary btn-large">
@@ -409,6 +412,24 @@
       </div>
     </div>
   </div>
+
+  <!-- Privacy Policy Dialog -->
+  <dialog id="privacy-dialog" class="privacy-dialog" aria-labelledby="privacy-dialog-title">
+    <div class="privacy-dialog-inner">
+      <h2 id="privacy-dialog-title">Privacy at a glance</h2>
+      <ul class="privacy-list">
+        <li>The photo you upload is sent to this app's server, analyzed in memory, and is not written to disk by the app. It is discarded after the response.</li>
+        <li>The app has no user accounts and does not set tracking cookies.</li>
+        <li>Operational logs may include timestamps, status, and latency. They do not include photo bytes or full landmark coordinates.</li>
+        <li>Face-shape estimates are exploratory, not validated biometric measurements. Do not use them for medical, identity, or security decisions.</li>
+        <li>If the operator enables optional AI explanations, only the face-shape label, hair texture, maintenance preference, style name/description, and match percentage are sent to the configured provider. Photos and landmarks are never sent.</li>
+        <li>Your hosting provider may keep standard server access logs. Contact the operator for retention details.</li>
+      </ul>
+      <button type="button" id="btn-privacy-close" class="btn btn-primary">Close</button>
+    </div>
+  </dialog>
+
+  <div id="sr-status" class="sr-only" role="status" aria-live="polite"></div>
 
   <script src="/static/app.js"></script>
 </body>
