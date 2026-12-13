@@ -50,6 +50,29 @@ logging.basicConfig(
 )
 logger = logging.getLogger("hairsense.api")
 
+APP_CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; "
+    "img-src 'self' data: blob:; "
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+    "font-src https://fonts.gstatic.com; "
+    "script-src 'self'; "
+    "connect-src 'self'; "
+    "frame-ancestors 'none'; "
+    "base-uri 'self'; "
+    "form-action 'self'"
+)
+
+# Swagger UI and ReDoc load their bundles from jsDelivr and use inline scripts.
+DOCS_CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; "
+    "img-src 'self' data: https://fastapi.tiangolo.com; "
+    "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+    "connect-src 'self'; "
+    "frame-ancestors 'none'; "
+    "base-uri 'self'"
+)
+
 app = FastAPI(
     title="HairMatch API",
     version="1.0.0",
@@ -163,8 +186,17 @@ async def security_and_cache_headers_middleware(request: Request, call_next):
     response.headers.setdefault(
         "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
     )
+    response.headers.setdefault(
+        "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+    )
 
     path = request.url.path
+    docs_policy = path.startswith("/docs") or path.startswith("/redoc")
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        DOCS_CONTENT_SECURITY_POLICY if docs_policy else APP_CONTENT_SECURITY_POLICY,
+    )
+
     if path.startswith("/api/") or path == "/health":
         response.headers.setdefault("Cache-Control", "no-store")
     elif path.startswith("/static/"):

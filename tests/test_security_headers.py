@@ -36,6 +36,24 @@ class TestSecurityHeaders(unittest.TestCase):
                     resp.headers["Referrer-Policy"], "strict-origin-when-cross-origin"
                 )
 
+    def test_transport_and_content_security_headers_are_set(self):
+        for path in ("/", "/health", "/static/app.js"):
+            with self.subTest(path=path):
+                resp = self.client.get(path)
+                self.assertEqual(
+                    resp.headers["Strict-Transport-Security"],
+                    "max-age=31536000; includeSubDomains",
+                )
+                self.assertIn("frame-ancestors 'none'", resp.headers["Content-Security-Policy"])
+                self.assertIn("script-src 'self'", resp.headers["Content-Security-Policy"])
+
+    def test_api_docs_allow_their_cdn_assets(self):
+        resp = self.client.get("/docs")
+        self.assertEqual(resp.status_code, 200)
+        policy = resp.headers["Content-Security-Policy"]
+        self.assertIn("https://cdn.jsdelivr.net", policy)
+        self.assertNotIn("https://cdn.jsdelivr.net", self.client.get("/").headers["Content-Security-Policy"])
+
     def test_rate_limited_response_keeps_headers(self):
         limiter = InMemoryRateLimiter(max_requests=1, window_seconds=60)
         with patch.object(app_module, "rate_limiter", limiter):
