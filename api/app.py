@@ -190,7 +190,11 @@ async def security_and_cache_headers_middleware(request: Request, call_next):
     forwarded_proto = (
         request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
     )
-    if FORCE_HTTPS and forwarded_proto == "http":
+    if (
+        FORCE_HTTPS
+        and request.url.path != "/health"
+        and forwarded_proto == "http"
+    ):
         # Only trust an explicit proxy signal so internal health checks and local
         # requests are not redirected into a loop.
         response = RedirectResponse(

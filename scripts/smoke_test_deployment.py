@@ -110,7 +110,7 @@ def main() -> int:
     check(isinstance(styles, list) and len(styles) > 0, "/api/styles returns a non-empty list")
 
     if args.check_http_redirect:
-        http_url = "http://" + base_url.split("://", 1)[-1]
+        http_url = "http://" + base_url.split("://", 1)[-1] + "/"
         status, headers, _ = fetch(http_url, args.timeout)
         location = headers.get("location", "")
         check(status in {301, 308}, f"HTTP redirects with 301/308 (got {status})")

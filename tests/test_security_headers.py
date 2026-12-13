@@ -57,11 +57,20 @@ class TestSecurityHeaders(unittest.TestCase):
     def test_forwarded_http_requests_redirect_to_https_when_enabled(self):
         with patch.object(app_module, "FORCE_HTTPS", True):
             resp = self.client.get(
-                "/health", headers={"X-Forwarded-Proto": "http"}, follow_redirects=False
+                "/", headers={"X-Forwarded-Proto": "http"}, follow_redirects=False
             )
         self.assertEqual(resp.status_code, 308)
         self.assertTrue(resp.headers["Location"].startswith("https://"))
         self.assertEqual(resp.headers["Strict-Transport-Security"], "max-age=31536000; includeSubDomains")
+
+    def test_health_check_is_not_redirected(self):
+        # Internal health probes must keep returning 200 even if the proxy
+        # reports a plain-HTTP connection.
+        with patch.object(app_module, "FORCE_HTTPS", True):
+            resp = self.client.get(
+                "/health", headers={"X-Forwarded-Proto": "http"}, follow_redirects=False
+            )
+        self.assertEqual(resp.status_code, 200)
 
     def test_forwarded_https_and_internal_requests_are_not_redirected(self):
         with patch.object(app_module, "FORCE_HTTPS", True):
