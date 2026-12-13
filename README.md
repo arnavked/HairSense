@@ -200,7 +200,7 @@ See [deploy/README.md](deploy/README.md) for certificate, DNS, and operational n
 
 For a quick public deployment without managing a server, use the included [render.yaml](render.yaml) blueprint. Push the repository to GitHub, then open the button above or in Render choose **New → Blueprint**, select the repository, and apply it. Render builds the Dockerfile, provisions a free Key Value instance, wires `HAIRSENSE_REDIS_URL`, and serves the app over HTTPS. The Docker image honors the `PORT` variable that Render injects.
 
-Free plans sleep after inactivity, so the first request after a pause is slow while MediaPipe loads. For production traffic, use a paid instance with enough memory (at least 1 GB is recommended for OpenCV + MediaPipe + ONNX Runtime) or the compose/nginx stack on a VPS.
+Free plans sleep after inactivity, so the first request after a pause is slow while MediaPipe loads, and the 512 MB free instance may be too small for CV inference. For production traffic, use a paid instance with at least 2 GB of memory or the compose/nginx stack on a VPS.
 
 After the service is live, verify it with the deployment smoke test:
 

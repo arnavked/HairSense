@@ -16,8 +16,9 @@ The image reads `PORT`, so the same Dockerfile works locally and on hosts that
 assign a port. Set `WEB_CONCURRENCY` above 1 only when `HAIRSENSE_REDIS_URL` is
 set and the instance has enough memory for one copy of the CV models per worker.
 Free Render web services sleep after inactivity; the first request after a pause
-pays a cold-start cost while MediaPipe and ONNX Runtime initialize. Use at least
-1 GB of memory for production traffic.
+pays a cold-start cost while MediaPipe and ONNX Runtime initialize. The 512 MB
+free instance may be too small for CV inference, so use a paid instance with at
+least 2 GB of memory for production traffic.
 
 Vercel is not suitable for this workload: its default 4.5 MB request-body limit is
 smaller than the app's 10 MB photo limit, serverless functions have bundle/startup
