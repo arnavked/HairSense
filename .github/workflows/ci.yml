@@ -81,13 +81,12 @@ jobs:
       - name: Build image
         run: docker build -t hairsense:ci .
 
-      - name: Run container and check health
+      - name: Run container and smoke-test it
         run: |
           docker run -d --name hairsense-ci -p 8000:8000 hairsense:ci
           for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8000/health; then
-              echo
-              curl -fsS http://127.0.0.1:8000/api/styles > /dev/null
+            if curl -fsS http://127.0.0.1:8000/health > /dev/null; then
+              python scripts/smoke_test_deployment.py http://127.0.0.1:8000
               exit 0
             fi
             sleep 2

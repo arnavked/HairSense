@@ -214,7 +214,7 @@ Vercel is not a good fit for this app: its default request-body limit (4.5 MB) i
 
 #### Continuous integration
 
-`.github/workflows/ci.yml` runs on pushes to `main`/`codex/**` and on pull requests. It installs the pinned dependencies, runs `ruff check .`, and runs `python -m pytest -q`. A second job then builds the Docker image, starts the container, and verifies `/health` and `/api/styles` respond.
+`.github/workflows/ci.yml` runs on pushes to `main`/`codex/**` and on pull requests. It installs the pinned dependencies, runs `ruff check .`, and runs `python -m pytest -q`. A second job then builds the Docker image, starts the container, and runs the deployment smoke test against it (health, frontend, catalog, cache, and security headers).
 
 ### 5. Run the five-class real-photo pilot
 
