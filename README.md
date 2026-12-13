@@ -192,7 +192,15 @@ docker compose up -d --build
 curl https://your-domain.example/health
 ```
 
-See [deploy/README.md](deploy/README.md) for certificate, DNS, and operational notes. This configuration has not been built or deployed in this environment; validate it on the target host before relying on it.
+See [deploy/README.md](deploy/README.md) for certificate, DNS, and operational notes. CI builds the image and smoke-tests the container; the compose stack itself has not been deployed to a public host from this repository.
+
+#### Deploy to a managed host
+
+For a quick public deployment without managing a server, use the included [render.yaml](render.yaml) blueprint. Push the repository to GitHub, then in Render choose **New → Blueprint**, select the repository, and apply it. Render builds the Dockerfile, provisions a free Key Value instance, wires `HAIRSENSE_REDIS_URL`, and serves the app over HTTPS. The Docker image honors the `PORT` variable that Render injects.
+
+Free plans sleep after inactivity, so the first request after a pause is slow while MediaPipe loads. For production traffic, use a paid instance with enough memory (at least 1 GB is recommended for OpenCV + MediaPipe + ONNX Runtime) or the compose/nginx stack on a VPS.
+
+Vercel is not a good fit for this app: its default request-body limit (4.5 MB) is below the app's 10 MB photo limit, Python functions have bundle-size and startup constraints that conflict with MediaPipe/ONNX, and there is no long-lived container for warm CV models. Use a container host instead.
 
 #### Continuous integration
 
@@ -270,6 +278,7 @@ The evaluator rejects incomplete class coverage, non-blind or unadjudicated labe
 | `pyproject.toml` | Pytest and Ruff configuration. |
 | `Dockerfile` / `.dockerignore` | Container build and excluded local artifacts. |
 | `docker-compose.yml` / `deploy/` | App plus nginx HTTPS reverse proxy and deployment notes. |
+| `render.yaml` | Render blueprint for a managed Docker deploy with shared Redis rate limiting. |
 | `.env.example` | Documented environment variables and safe defaults. |
 | `.github/workflows/ci.yml` | Lint, test, Docker build, and container smoke-test CI pipeline. |
 | `LICENSE` | MIT license. |

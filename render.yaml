@@ -1,0 +1,35 @@
+# Render blueprint: one-click Docker deploy with a managed Redis-compatible
+# Key Value store for shared rate limiting.
+#
+# 1. Push this repository to GitHub.
+# 2. In Render, choose "New > Blueprint" and select the repository.
+# 3. Render builds the Dockerfile, provisions the Key Value instance, and gives
+#    the service an HTTPS URL.
+#
+# The free web plan sleeps after inactivity, so the first request after a pause
+# pays a cold-start cost while MediaPipe and ONNX Runtime initialize.
+
+services:
+  - type: web
+    name: hairsense
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: HAIRSENSE_TRUST_PROXY
+        value: "1"
+      - key: HAIRSENSE_RATE_LIMIT_MAX
+        value: "30"
+      - key: HAIRSENSE_RATE_LIMIT_WINDOW
+        value: "60"
+      - key: HAIRSENSE_REDIS_URL
+        fromService:
+          type: redis
+          name: hairsense-redis
+          property: connectionString
+
+  - type: redis
+    name: hairsense-redis
+    plan: free
+    ipAllowList: []

@@ -3,6 +3,26 @@
 This directory holds a minimal HTTPS reverse-proxy setup. It is a starting point,
 not a turnkey production deployment.
 
+## Managed container hosts
+
+The repository includes a `render.yaml` blueprint for [Render](https://render.com):
+
+1. Push the repository to GitHub.
+2. In Render, choose **New → Blueprint** and select the repository.
+3. Apply the blueprint. Render builds the Dockerfile, provisions a free Key Value
+   instance, sets `HAIRSENSE_REDIS_URL`, and exposes the app over HTTPS.
+
+The image reads `PORT`, so the same Dockerfile works locally and on hosts that
+assign a port. Free Render web services sleep after inactivity; the first request
+after a pause pays a cold-start cost while MediaPipe and ONNX Runtime initialize.
+Use at least 1 GB of memory for production traffic.
+
+Vercel is not suitable for this workload: its default 4.5 MB request-body limit is
+smaller than the app's 10 MB photo limit, serverless functions have bundle/startup
+constraints that conflict with MediaPipe/ONNX Runtime, and there is no long-lived
+container to keep models warm. A container host (Render, Fly.io, Railway, or a VPS)
+is a better fit.
+
 ## What is included
 
 - `../docker-compose.yml` builds the app image and runs it behind nginx.
