@@ -1,7 +1,9 @@
-"""Tests for model provenance reporting in /health."""
+"""Tests for model provenance and runtime status reporting in /health."""
 
 import unittest
 from unittest.mock import patch
+
+from fastapi.testclient import TestClient
 
 from api import app as app_module
 
@@ -29,6 +31,15 @@ class TestModelStatus(unittest.TestCase):
                 "real_photo_validation": "unknown",
             },
         )
+
+    def test_health_reports_rate_limit_backend(self):
+        response = TestClient(app_module.app).get("/health")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["rate_limit_backend"],
+            app_module.rate_limiter.backend,
+        )
+        self.assertIn(response.json()["rate_limit_backend"], {"memory", "redis"})
 
 
 if __name__ == "__main__":

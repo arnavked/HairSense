@@ -315,6 +315,7 @@ def health_check():
         "service": "HairMatch API",
         "version": "1.0.0",
         "explanation_mode": "llm" if engine.enabled else "template",
+        "rate_limit_backend": rate_limiter.backend,
         "model": get_model_status(),
     }
 

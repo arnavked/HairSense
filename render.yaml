@@ -25,11 +25,11 @@ services:
         value: "60"
       - key: HAIRSENSE_REDIS_URL
         fromService:
-          type: redis
+          type: keyvalue
           name: hairsense-redis
           property: connectionString
 
-  - type: redis
+  - type: keyvalue
     name: hairsense-redis
     plan: free
     ipAllowList: []

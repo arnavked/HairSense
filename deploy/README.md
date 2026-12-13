@@ -13,9 +13,11 @@ The repository includes a `render.yaml` blueprint for [Render](https://render.co
    instance, sets `HAIRSENSE_REDIS_URL`, and exposes the app over HTTPS.
 
 The image reads `PORT`, so the same Dockerfile works locally and on hosts that
-assign a port. Free Render web services sleep after inactivity; the first request
-after a pause pays a cold-start cost while MediaPipe and ONNX Runtime initialize.
-Use at least 1 GB of memory for production traffic.
+assign a port. Set `WEB_CONCURRENCY` above 1 only when `HAIRSENSE_REDIS_URL` is
+set and the instance has enough memory for one copy of the CV models per worker.
+Free Render web services sleep after inactivity; the first request after a pause
+pays a cold-start cost while MediaPipe and ONNX Runtime initialize. Use at least
+1 GB of memory for production traffic.
 
 Vercel is not suitable for this workload: its default 4.5 MB request-body limit is
 smaller than the app's 10 MB photo limit, serverless functions have bundle/startup

@@ -172,7 +172,7 @@ The API reads a few optional environment variables:
 
 The rate limiter defaults to a per-process in-memory window. Set `HAIRSENSE_REDIS_URL` to share limits across uvicorn workers or replicas; the Redis backend uses an atomic Lua script and falls back to the in-process limiter (logging a warning) if Redis is unreachable.
 
-LLM polishing is off by default. When enabled, only the face-shape label, hair texture, maintenance preference, style name/description, and compatibility percentage are sent; photos and landmarks are never sent to the LLM provider. Any provider error, timeout, or malformed response falls back to the deterministic template explanation. `/health` reports whether the active mode is `llm` or `template`, and includes the classifier's `training_data_source` and `real_photo_validation` status so the current synthetic baseline is not mistaken for a validated model.
+LLM polishing is off by default. When enabled, only the face-shape label, hair texture, maintenance preference, style name/description, and compatibility percentage are sent; photos and landmarks are never sent to the LLM provider. Any provider error, timeout, or malformed response falls back to the deterministic template explanation. `/health` reports whether the active mode is `llm` or `template`, the active `rate_limit_backend` (`memory` or `redis`), and includes the classifier's `training_data_source` and `real_photo_validation` status so the current synthetic baseline is not mistaken for a validated model.
 
 #### Run with Docker
 
@@ -181,7 +181,7 @@ docker build -t hairsense .
 docker run --rm -p 8000:8000 hairsense
 ```
 
-The image runs as an unprivileged user and includes a `/health` healthcheck. The model files under `models/` are baked into the image; local datasets, test fixtures, and generated outputs are excluded via `.dockerignore`. Copy `.env.example` to `.env` if you need to override the defaults (the app reads environment variables directly; Docker users can pass them with `--env-file .env`).
+The image runs as an unprivileged user and includes a `/health` healthcheck. The model files under `models/` are baked into the image; local datasets, test fixtures, and generated outputs are excluded via `.dockerignore`. Copy `.env.example` to `.env` if you need to override the defaults (the app reads environment variables directly; Docker users can pass them with `--env-file .env`). Set `WEB_CONCURRENCY` to run multiple uvicorn workers; pair it with `HAIRSENSE_REDIS_URL` so the workers share one rate-limit quota.
 
 #### Deploy behind HTTPS
 
