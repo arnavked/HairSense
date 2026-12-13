@@ -19,6 +19,8 @@ services:
     envVars:
       - key: HAIRSENSE_TRUST_PROXY
         value: "1"
+      - key: HAIRSENSE_FORCE_HTTPS
+        value: "1"
       - key: HAIRSENSE_RATE_LIMIT_MAX
         value: "30"
       - key: HAIRSENSE_RATE_LIMIT_WINDOW

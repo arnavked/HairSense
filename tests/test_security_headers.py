@@ -54,6 +54,24 @@ class TestSecurityHeaders(unittest.TestCase):
         self.assertIn("https://cdn.jsdelivr.net", policy)
         self.assertNotIn("https://cdn.jsdelivr.net", self.client.get("/").headers["Content-Security-Policy"])
 
+    def test_forwarded_http_requests_redirect_to_https_when_enabled(self):
+        with patch.object(app_module, "FORCE_HTTPS", True):
+            resp = self.client.get(
+                "/health", headers={"X-Forwarded-Proto": "http"}, follow_redirects=False
+            )
+        self.assertEqual(resp.status_code, 308)
+        self.assertTrue(resp.headers["Location"].startswith("https://"))
+        self.assertEqual(resp.headers["Strict-Transport-Security"], "max-age=31536000; includeSubDomains")
+
+    def test_forwarded_https_and_internal_requests_are_not_redirected(self):
+        with patch.object(app_module, "FORCE_HTTPS", True):
+            https_resp = self.client.get(
+                "/health", headers={"X-Forwarded-Proto": "https"}, follow_redirects=False
+            )
+            internal_resp = self.client.get("/health", follow_redirects=False)
+        self.assertEqual(https_resp.status_code, 200)
+        self.assertEqual(internal_resp.status_code, 200)
+
     def test_rate_limited_response_keeps_headers(self):
         limiter = InMemoryRateLimiter(max_requests=1, window_seconds=60)
         with patch.object(app_module, "rate_limiter", limiter):

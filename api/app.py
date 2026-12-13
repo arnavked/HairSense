@@ -26,7 +26,7 @@ import cv2
 import numpy as np
 from fastapi import FastAPI, File, HTTPException, Request, Response, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field, field_validator
@@ -114,6 +114,11 @@ TRUST_PROXY_HEADERS = os.getenv("HAIRSENSE_TRUST_PROXY", "").lower() in {
     "true",
     "yes",
 }
+FORCE_HTTPS = os.getenv("HAIRSENSE_FORCE_HTTPS", "").lower() in {
+    "1",
+    "true",
+    "yes",
+}
 rate_limiter = build_rate_limiter_from_env()
 
 
@@ -178,7 +183,17 @@ async def security_and_cache_headers_middleware(request: Request, call_next):
     reverse proxy still gets them. API responses are never cached because they
     derive from an uploaded photo; static assets can be cached briefly.
     """
-    response = await call_next(request)
+    forwarded_proto = (
+        request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+    )
+    if FORCE_HTTPS and forwarded_proto == "http":
+        # Only trust an explicit proxy signal so internal health checks and local
+        # requests are not redirected into a loop.
+        response = RedirectResponse(
+            str(request.url.replace(scheme="https")), status_code=308
+        )
+    else:
+        response = await call_next(request)
 
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")

@@ -30,6 +30,7 @@ class TestRenderBlueprint(unittest.TestCase):
                 s for s in self.blueprint["services"] if s["type"] == "web"
             )["envVars"]
         }
+        self.assertEqual(env["HAIRSENSE_FORCE_HTTPS"]["value"], "1")
         redis = env["HAIRSENSE_REDIS_URL"]["fromService"]
         self.assertEqual(redis["type"], "keyvalue")
         self.assertEqual(redis["property"], "connectionString")

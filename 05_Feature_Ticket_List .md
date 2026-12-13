@@ -90,10 +90,10 @@ Legend: ✅ Done · 🔄 In Progress · ⬜ Not Started
 
 | ID | Ticket | Status | Notes |
 |---|---|---|---|
-| XC-001 | HTTPS/TLS on all endpoints | 🔄 In Progress | nginx TLS config and compose stack added under `deploy/`; Render blueprint provides managed HTTPS. Neither has been deployed to a public host yet. |
+| XC-001 | HTTPS/TLS on all endpoints | ✅ Done | Live at https://hairsense-k7j2.onrender.com/ with managed HTTPS. The app sets HSTS and a content security policy; nginx/render configurations are documented under `deploy/`. |
 | XC-002 | End-to-end test: full flow from upload to barber sheet | ✅ Done | Passes; validates orchestration, not model accuracy. |
-| XC-003 | Automated CI (lint + tests) | ✅ Done | GitHub Actions workflow added; runs Ruff and Pytest. |
-| XC-004 | Containerized deployment | 🔄 In Progress | Dockerfile, `.dockerignore`, `docker-compose.yml`, nginx config, and a Render blueprint are included. CI builds the image, starts it, and runs the deployment smoke test; the stack has not been deployed to a public host yet. |
+| XC-003 | Automated CI (lint + tests) | ✅ Done | GitHub Actions workflow added; runs Ruff, Pytest, a Docker build, and the deployment smoke test. |
+| XC-004 | Containerized deployment | ✅ Done | Docker image, compose/nginx stack, and Render blueprint. CI builds and smoke-tests the image; the public Render deployment is live. |
 
 ---
 
