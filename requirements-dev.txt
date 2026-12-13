@@ -1,7 +1,7 @@
 -r requirements.txt
 
 # Tests
-pytest==9.1.1
+pytest==9.2.0
 fakeredis[lua]==2.41.0
 pyyaml==6.0.4
 
