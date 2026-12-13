@@ -1,13 +1,13 @@
 # Core runtime
-fastapi==0.139.2
-uvicorn==0.51.0
-python-multipart==0.0.32
-httpx==0.28.1
+fastapi==0.166.0
+uvicorn==0.56.0
+python-multipart==0.0.34
+httpx==0.29.0
 redis==8.2.0
 
 # Computer vision / ML inference
 mediapipe==0.10.35
-opencv-python==5.0.0.93
-numpy==2.5.1
-onnxruntime==1.27.0
+opencv-python==5.1.0.95
+numpy==2.5.5
+onnxruntime==1.32.0
 pillow==12.3.0
