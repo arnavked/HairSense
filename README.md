@@ -166,7 +166,7 @@ The API reads a few optional environment variables:
 | `HAIRSENSE_REDIS_URL` | unset | Redis URL for shared rate limiting across workers/replicas (for example `redis://redis:6379/0`). Falls back to the in-process limiter if unset or unreachable. |
 | `HAIRSENSE_ALLOWED_ORIGINS` | `http://localhost:8000,http://127.0.0.1:8000` | Comma-separated CORS origins. |
 | `HAIRSENSE_TRUST_PROXY` | unset | Set to `1` only behind a trusted reverse proxy that sets `X-Real-IP` or appends to `X-Forwarded-For`. |
-| `HAIRSENSE_FORCE_HTTPS` | unset | Set to `1` to redirect requests that the proxy reports as `X-Forwarded-Proto: http` to HTTPS. |
+| `HAIRSENSE_FORCE_HTTPS` | on when `RENDER` is set | Set to `1` to redirect requests that the proxy reports as `X-Forwarded-Proto: http` to HTTPS. |
 | `HAIRSENSE_LLM_API_KEY` | unset | Enables opt-in LLM explanation polishing when set. |
 | `HAIRSENSE_LLM_BASE_URL` | `https://api.openai.com/v1` | OpenAI-compatible API base URL. |
 | `HAIRSENSE_LLM_MODEL` | `gpt-4o-mini` | Chat-completions model name. |

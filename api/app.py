@@ -107,18 +107,22 @@ if os.path.exists(FRONTEND_DIR):
     def serve_frontend():
         return FileResponse(os.path.join(FRONTEND_DIR, "index.html"))
 
+
 # BE-006: Sliding-window rate limiter. In-memory by default; set
 # HAIRSENSE_REDIS_URL to share limits across workers and replicas.
-TRUST_PROXY_HEADERS = os.getenv("HAIRSENSE_TRUST_PROXY", "").lower() in {
-    "1",
-    "true",
-    "yes",
-}
-FORCE_HTTPS = os.getenv("HAIRSENSE_FORCE_HTTPS", "").lower() in {
-    "1",
-    "true",
-    "yes",
-}
+def _env_flag(name: str, default: bool = False) -> bool:
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+TRUST_PROXY_HEADERS = _env_flag("HAIRSENSE_TRUST_PROXY")
+
+# Render terminates TLS and sets RENDER=true, so enable the redirect by default
+# there even if the blueprint environment was not synced.
+FORCE_HTTPS = _env_flag("HAIRSENSE_FORCE_HTTPS", default=_env_flag("RENDER"))
+
 rate_limiter = build_rate_limiter_from_env()
 
 
