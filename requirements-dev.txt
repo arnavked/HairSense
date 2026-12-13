@@ -3,6 +3,7 @@
 # Tests
 pytest==9.1.1
 fakeredis[lua]==2.41.0
+pyyaml==6.0.4
 
 # Tooling
 ruff==0.17.7
