@@ -202,6 +202,14 @@ For a quick public deployment without managing a server, use the included [rende
 
 Free plans sleep after inactivity, so the first request after a pause is slow while MediaPipe loads. For production traffic, use a paid instance with enough memory (at least 1 GB is recommended for OpenCV + MediaPipe + ONNX Runtime) or the compose/nginx stack on a VPS.
 
+After the service is live, verify it with the deployment smoke test:
+
+```bash
+python scripts/smoke_test_deployment.py https://your-service.onrender.com
+```
+
+The script checks `/health`, the frontend, the catalog API, cache/security headers, and the reported model provenance. Add `--check-http-redirect` for an HTTPS deployment that also serves port 80.
+
 Vercel is not a good fit for this app: its default request-body limit (4.5 MB) is below the app's 10 MB photo limit, Python functions have bundle-size and startup constraints that conflict with MediaPipe/ONNX, and there is no long-lived container for warm CV models. Use a container host instead.
 
 #### Continuous integration

@@ -70,6 +70,7 @@ is a better fit.
    ```bash
    curl https://example.com/health
    curl -I http://example.com        # expect a 301 redirect
+   python scripts/smoke_test_deployment.py https://example.com --check-http-redirect
    ```
 
    `/health` reports the active `explanation_mode` (`template` or `llm`).
