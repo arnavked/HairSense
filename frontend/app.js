@@ -228,7 +228,51 @@
   });
 
   // --- FE-002: Upload Screen (Client-side Pre-checks) ---
-  function handleSelectedFile(file) {
+  const MAX_UPLOAD_DIMENSION = 1600;
+  const MAX_UPLOAD_BYTES = 1.5 * 1024 * 1024;
+  let selectionToken = 0;
+
+  // Downscale large photos in the browser before upload. This cuts upload time
+  // and memory use while keeping enough resolution for landmark detection.
+  async function prepareUploadFile(file) {
+    if (typeof createImageBitmap !== 'function') return file;
+
+    let bitmap;
+    try {
+      bitmap = await createImageBitmap(file);
+    } catch (err) {
+      console.warn('Client-side resize skipped', err);
+      return file;
+    }
+
+    try {
+      const longestSide = Math.max(bitmap.width, bitmap.height);
+      const scale = Math.min(1, MAX_UPLOAD_DIMENSION / longestSide);
+      if (scale === 1 && file.size <= MAX_UPLOAD_BYTES) return file;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext('2d');
+      if (!context) return file;
+
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((resolve) => {
+        canvas.toBlob(resolve, 'image/jpeg', 0.9);
+      });
+      if (!blob || blob.size >= file.size) return file;
+
+      const baseName = file.name.replace(/\.(png|jpe?g)$/i, '') || 'photo';
+      return new File([blob], `${baseName}.jpg`, { type: 'image/jpeg' });
+    } catch (err) {
+      console.warn('Client-side resize skipped', err);
+      return file;
+    } finally {
+      if (typeof bitmap.close === 'function') bitmap.close();
+    }
+  }
+
+  async function handleSelectedFile(file) {
     hideError();
     if (!file) return;
 
@@ -246,17 +290,22 @@
       return;
     }
 
-    state.selectedFile = file;
+    const token = ++selectionToken;
+    const uploadFile = await prepareUploadFile(file);
+    if (token !== selectionToken) return;
+
+    state.selectedFile = uploadFile;
 
     // Preview
     const reader = new FileReader();
     reader.onload = (e) => {
+      if (token !== selectionToken) return;
       elements.imagePreview.src = e.target.result;
       elements.dropzonePrompt.classList.add('hidden');
       elements.previewWrapper.classList.remove('hidden');
       elements.btnUpload.disabled = false;
     };
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(uploadFile);
   }
 
   elements.fileInput.addEventListener('change', (e) => {

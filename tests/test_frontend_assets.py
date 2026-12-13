@@ -73,6 +73,13 @@ class TestFrontendAssets(unittest.TestCase):
         self.assertIn(".skip-link", self.css)
         self.assertIn(".sr-only", self.css)
 
+    def test_large_photos_are_downscaled_before_upload(self):
+        self.assertIn("createImageBitmap", self.js)
+        self.assertIn("MAX_UPLOAD_DIMENSION", self.js)
+        self.assertIn("MAX_UPLOAD_BYTES", self.js)
+        self.assertIn("toBlob", self.js)
+        self.assertIn("resized in your browser", self.html)
+
 
 if __name__ == "__main__":
     unittest.main()

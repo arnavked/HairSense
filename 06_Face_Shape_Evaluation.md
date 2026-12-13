@@ -2,7 +2,7 @@
 
 ## Current status
 
-The current classifier is trained on synthetic feature distributions. Its synthetic holdout score is a diagnostic of that generated data only; it is not an estimate of accuracy on real photos. No adjudicated real-photo labels are currently included in this repository.
+The current classifier is trained on synthetic feature distributions. Its synthetic holdout score is a diagnostic of that generated data only; it is not an estimate of accuracy on real photos. No adjudicated real-photo labels are currently included in this repository. See [08_Model_Card.md](08_Model_Card.md) for intended use, limitations, and the exact provenance recorded in the model metadata.
 
 ## Building the evaluation set
 

@@ -196,7 +196,9 @@ See [deploy/README.md](deploy/README.md) for certificate, DNS, and operational n
 
 #### Deploy to a managed host
 
-For a quick public deployment without managing a server, use the included [render.yaml](render.yaml) blueprint. Push the repository to GitHub, then in Render choose **New → Blueprint**, select the repository, and apply it. Render builds the Dockerfile, provisions a free Key Value instance, wires `HAIRSENSE_REDIS_URL`, and serves the app over HTTPS. The Docker image honors the `PORT` variable that Render injects.
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/arnavked/HairSense)
+
+For a quick public deployment without managing a server, use the included [render.yaml](render.yaml) blueprint. Push the repository to GitHub, then open the button above or in Render choose **New → Blueprint**, select the repository, and apply it. Render builds the Dockerfile, provisions a free Key Value instance, wires `HAIRSENSE_REDIS_URL`, and serves the app over HTTPS. The Docker image honors the `PORT` variable that Render injects.
 
 Free plans sleep after inactivity, so the first request after a pause is slow while MediaPipe loads. For production traffic, use a paid instance with enough memory (at least 1 GB is recommended for OpenCV + MediaPipe + ONNX Runtime) or the compose/nginx stack on a VPS.
 
@@ -286,6 +288,7 @@ The evaluator rejects incomplete class coverage, non-blind or unadjudicated labe
 | `data/face_shape_dataset_audit.md` | Uploaded dataset audit and preparation notes. |
 | `06_Face_Shape_Evaluation.md` | Real-photo evaluation protocol. |
 | `07_Face_Shape_Labeling_Guide.md` | Face-shape annotation rubric. |
+| `08_Model_Card.md` | Intended use, training-data provenance, limitations, and evaluation status for the bundled classifier. |
 
 The repository currently contains both root-level face modules and the `vision/` package. The training and evaluation scripts import `vision/`; use that package as the reference implementation for these workflows while the duplicate files are consolidated.
 
