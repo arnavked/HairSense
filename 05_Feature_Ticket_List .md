@@ -90,10 +90,10 @@ Legend: ✅ Done · 🔄 In Progress · ⬜ Not Started
 
 | ID | Ticket | Status | Notes |
 |---|---|---|---|
-| XC-001 | HTTPS/TLS on all endpoints | 🔄 In Progress | nginx TLS config and compose stack added under `deploy/`; not yet deployed or validated on a host. |
+| XC-001 | HTTPS/TLS on all endpoints | 🔄 In Progress | nginx TLS config and compose stack added under `deploy/`; Render blueprint provides managed HTTPS. Neither has been deployed to a public host yet. |
 | XC-002 | End-to-end test: full flow from upload to barber sheet | ✅ Done | Passes; validates orchestration, not model accuracy. |
 | XC-003 | Automated CI (lint + tests) | ✅ Done | GitHub Actions workflow added; runs Ruff and Pytest. |
-| XC-004 | Containerized deployment | 🔄 In Progress | Dockerfile, `.dockerignore`, `docker-compose.yml`, and nginx reverse-proxy config added. CI builds the image, starts it, and checks `/health`; the stack has not been deployed to a public host. |
+| XC-004 | Containerized deployment | 🔄 In Progress | Dockerfile, `.dockerignore`, `docker-compose.yml`, nginx config, and a Render blueprint are included. CI builds the image, starts it, and runs the deployment smoke test; the stack has not been deployed to a public host yet. |
 
 ---
 
