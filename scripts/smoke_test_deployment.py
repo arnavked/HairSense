@@ -69,6 +69,14 @@ def main() -> int:
         headers.get("x-content-type-options") == "nosniff",
         "/health sets X-Content-Type-Options",
     )
+    check(
+        headers.get("strict-transport-security", "").startswith("max-age="),
+        "/health sets HSTS",
+    )
+    check(
+        "frame-ancestors 'none'" in headers.get("content-security-policy", ""),
+        "/health sets a restrictive content security policy",
+    )
 
     try:
         health = json.loads(body)
