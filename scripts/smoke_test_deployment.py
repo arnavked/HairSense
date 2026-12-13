@@ -19,10 +19,21 @@ import urllib.request
 USER_AGENT = "hairsense-smoke-test/1.0"
 
 
-def fetch(url: str, timeout: float) -> tuple[int, dict[str, str], bytes]:
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_NO_REDIRECT_OPENER = urllib.request.build_opener(_NoRedirectHandler)
+
+
+def fetch(
+    url: str, timeout: float, follow_redirects: bool = True
+) -> tuple[int, dict[str, str], bytes]:
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    opener = urllib.request.urlopen if follow_redirects else _NO_REDIRECT_OPENER.open
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with opener(request, timeout=timeout) as response:
             return (
                 response.status,
                 {key.lower(): value for key, value in response.headers.items()},
@@ -111,7 +122,7 @@ def main() -> int:
 
     if args.check_http_redirect:
         http_url = "http://" + base_url.split("://", 1)[-1] + "/"
-        status, headers, _ = fetch(http_url, args.timeout)
+        status, headers, _ = fetch(http_url, args.timeout, follow_redirects=False)
         location = headers.get("location", "")
         check(status in {301, 308}, f"HTTP redirects with 301/308 (got {status})")
         check(location.startswith("https://"), "HTTP redirect points at HTTPS")

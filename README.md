@@ -195,7 +195,7 @@ docker compose up -d --build
 curl https://your-domain.example/health
 ```
 
-See [deploy/README.md](deploy/README.md) for certificate, DNS, and operational notes. CI builds the image and smoke-tests the container; the compose stack itself has not been deployed to a public host from this repository.
+See [deploy/README.md](deploy/README.md) for certificate, DNS, and operational notes. CI builds the image and smoke-tests the container. The compose/nginx stack has not been deployed from this repository; the managed Render deployment above is live.
 
 #### Deploy to a managed host
 
