@@ -15,7 +15,7 @@ FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 class TestFrontendAssets(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.html = (FRONTEND_DIR / "index.html").read_text(encoding="utf-8")
+        cls.html = (FRONTEND_DIR / "app.html").read_text(encoding="utf-8")
         cls.js = (FRONTEND_DIR / "app.js").read_text(encoding="utf-8")
         cls.css = (FRONTEND_DIR / "style.css").read_text(encoding="utf-8")
 

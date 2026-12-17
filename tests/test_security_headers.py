@@ -1,6 +1,10 @@
 """Security and cache header tests for the FastAPI app."""
 
+import base64
+import hashlib
+import re
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -13,6 +17,24 @@ class TestSecurityHeaders(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.client = TestClient(app_module.app)
+
+    def test_landing_page_files_are_served_and_others_are_not(self):
+        for path in ("/", "/app", "/app.html", "/privacy.html", "/page.css",
+                     "/favicon.svg", "/assets/system.css"):
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(path).status_code, 200)
+        for path in ("/app.js.map", "/.gitignore", "/README.md"):
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(path).status_code, 404)
+
+    def test_csp_allows_each_inline_landing_script_by_hash(self):
+        html = (Path(app_module.FRONTEND_DIR) / "index.html").read_text(encoding="utf-8")
+        policy = self.client.get("/").headers["Content-Security-Policy"]
+        inline = re.findall(r"<script>(.*?)</script>", html, re.S)
+        self.assertTrue(inline)
+        for body in inline:
+            digest = base64.b64encode(hashlib.sha256(body.encode()).digest()).decode()
+            self.assertIn(f"'sha256-{digest}'", policy)
 
     def test_api_responses_disable_caching(self):
         for path in ("/health", "/api/styles"):

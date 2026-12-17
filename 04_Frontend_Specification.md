@@ -1,4 +1,4 @@
-# HairMatch — Frontend Specification (V1)
+# HairSense — Frontend Specification (V1)
 
 **Version:** 1.0
 **Status:** Draft for review

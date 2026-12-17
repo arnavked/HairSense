@@ -1,4 +1,4 @@
-# HairMatch — Product Requirements Document (V1)
+# HairSense — Product Requirements Document (V1)
 
 **Version:** 1.0
 **Status:** Draft for review
@@ -8,7 +8,7 @@
 
 ## 1. Executive Summary
 
-HairMatch is an AI-assisted hairstyle recommendation tool. A user uploads a photo, the system classifies their face shape, combines it with a few self-reported inputs (hair texture, maintenance preference), and returns a ranked, explained list of hairstyle recommendations — including a barber-ready instruction sheet for the top pick.
+HairSense is an AI-assisted hairstyle recommendation tool. A user uploads a photo, the system classifies their face shape, combines it with a few self-reported inputs (hair texture, maintenance preference), and returns a ranked, explained list of hairstyle recommendations — including a barber-ready instruction sheet for the top pick.
 
 V1 is intentionally scoped to what can be built and validated with the data and team available now: a static-photo pipeline with a trained face-shape classifier, a transparent scoring engine, and LLM-assisted explanations. It deliberately excludes live camera/AR, 3D try-on, and any detection task (hair density, hairline, beard, skin tone) that would require datasets that don't currently exist.
 

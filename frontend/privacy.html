@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-buttons="arrow">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HairSense privacy: what happens to your photo</title>
+<meta name="description" content="How HairSense handles the photo you upload, its logs and the optional AI wording.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..700&family=Figtree:wght@400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="page.css">
+<style>
+:root {
+  --p-bg: #ffffff; --p-surface: #f2f2f2; --p-ink: #0a0a0a; --p-muted: #6b6b6b;
+  --p-accent: #d92b21; --p-accent-ink: #ffffff; --p-action: #d92b21; --p-action-ink: #ffffff;
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-text: "Figtree", system-ui, sans-serif;
+  --display-weight: 400; --display-tracking: -0.03em;
+}
+.legal { padding: calc(var(--nav) + var(--s-8)) 0 var(--s-9); }
+.legal ul { display: grid; gap: var(--s-4); padding-left: 1.1em; margin: var(--s-6) 0; }
+.legal li { line-height: 1.7; }
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="index.html">HairSense</a>
+    <div class="nav__actions"><a class="btn btn--primary" href="app.html">Start with a photo</a></div>
+  </div>
+</header>
+<main id="top" class="legal">
+  <div class="wrap measure">
+    <h1>Privacy: what happens to your photo</h1>
+    <ul>
+      <li>Large photos are resized in your browser before upload, so the server receives a smaller copy with enough resolution for landmark detection.</li>
+      <li>The photo you upload is sent to this app's server and processed for that request. Large uploads may briefly use a temporary file, but the app keeps no photo library or database of uploads. The request data is discarded after the response.</li>
+      <li>The app has no user accounts and sets no tracking cookies.</li>
+      <li>Operational logs may include timestamps, status and latency. They never include photo bytes or full landmark coordinates.</li>
+      <li>Face-shape estimates are exploratory, not validated biometric measurements. Do not use them for medical, identity or security decisions.</li>
+      <li>If the operator turns on optional AI explanations, only the face-shape label, hair texture, upkeep answer, style name and description, and match percentage are sent to the configured provider. Photos and landmarks are never sent.</li>
+      <li>Your hosting provider may keep standard server access logs. Ask the operator about how long they are kept.</li>
+    </ul>
+    <p><a class="link" href="index.html">Back to HairSense</a></p>
+  </div>
+</main>
+<script type="module" src="assets/system.js"></script>
+</body>
+</html>

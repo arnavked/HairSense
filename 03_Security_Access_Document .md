@@ -1,4 +1,4 @@
-# HairMatch — Security & Access Document (V1)
+# HairSense — Security & Access Document (V1)
 
 **Version:** 1.0
 **Status:** Draft for review
