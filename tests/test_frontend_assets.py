@@ -43,17 +43,17 @@ class TestFrontendAssets(unittest.TestCase):
         self.assertIn('aria-live="polite"', self.html)
 
     def test_estimates_are_labeled_exploratory(self):
-        self.assertIn("Classifier Confidence", self.html)
+        self.assertIn("classifier confidence", self.html)
         self.assertIn("Exploratory estimate", self.html)
         self.assertIn("not a validated biometric measurement", self.html)
 
     def test_score_breakdown_lists_all_five_factors(self):
         for label in (
-            "Face Geometry Alignment (50% wt)",
-            "Hair Texture Match (25% wt)",
-            "Maintenance Preference (15% wt)",
-            "Shape Specificity (5% wt)",
-            "Maintenance Interval Fit (5% wt)",
+            "Face shape (50%)",
+            "Hair texture (25%)",
+            "Upkeep (15%)",
+            "Shape specificity (5%)",
+            "Trim interval (5%)",
         ):
             self.assertIn(label, self.html)
 
