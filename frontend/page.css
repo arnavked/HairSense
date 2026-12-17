@@ -1,22 +1,18 @@
 /* HairSense landing: page CSS only inside visuals (the kit has no rule for these), plus one --p-h per card group. */
 
-/* the hero art: the page's sage lit ground with one soft light and a fine grain (the page's one effect) */
-.hero__art { background:
-    radial-gradient(70% 60% at 18% 12%, color-mix(in oklab, var(--ground-surface) 80%, white), transparent 70%),
-    radial-gradient(60% 50% at 90% 100%, color-mix(in oklab, var(--ground-bg) 80%, var(--ground-accent)), transparent 70%),
-    var(--ground-bg); }
-.hero__art::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .22; mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .3 0 0 0 0 .3 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+/* Barbershop-counter ground: warm paper and ink in place of the kit's sage; flat, no grain */
+html[data-ground] { --ground-bg: #efe9df; --ground-surface: #f7f4ee; --ground-ink: #1f1b16; --ground-muted: #5e554a; --ground-accent: #a3271b; }
+.hero__art { background: var(--ground-bg); }
 .hero__art > .ly-piece--note { left: var(--s-6); bottom: var(--s-6); width: 300px; z-index: 2; }
 .hero__proof { font-size: var(--t-small); color: var(--muted); }
 .d-note__line { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 13px; color: #3d4247; border-top: 1px solid rgb(0 0 0 / .06); }
 .d-note__line:first-of-type { border-top: 0; }
 .d-note__line i { width: 18px; height: 18px; border-radius: 50%; flex: none; display: grid; place-items: center; background: #fbe9e7; color: #a3271b; font-style: normal; font-size: 13px; font-weight: 600; }
 .d-note__line b { font-weight: 500; color: #16181a; }
-.ly-piece--main .d-row { grid-template-columns: 36px minmax(0, 1fr) 56px 96px; }
+.ly-piece--main .d-row { grid-template-columns: 36px minmax(0, 1fr) 56px; }
 .ly-piece--main .d-main { padding-right: var(--ly-cut-room); }
 .hs-rank { display: grid; place-items: center; background: #f2f2f2; color: #3d4247; font: 500 13px/1 var(--font-mono); }
-@media (max-width: 639px) { .ly-piece--main .d-row { grid-template-columns: 36px minmax(0, 1fr) 96px; } }
+
 @media (max-width: 1023px) { .hero__art > .ly-piece--note { left: var(--s-4); bottom: var(--s-4); width: 270px; } }
 
 /* #results: the app frame (sections-library.md, app-frame) */
@@ -53,7 +49,8 @@
 .hs-bars { display: grid; gap: 10px; }
 .hs-bar { display: grid; grid-template-columns: 170px minmax(0, 1fr) 32px; gap: 12px; align-items: center; font-size: 13px; color: var(--u-text-2); }
 .hs-bar i { height: 6px; border-radius: 3px; background: var(--u-fill-2); position: relative; overflow: hidden; }
-.hs-bar i::before { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--v) * 100%); background: var(--u-accent); border-radius: 3px; }
+.hs-bar i::before { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--v) * 100%); background: var(--u-ink); border-radius: 3px; }
+.hs-bar:first-child i::before { background: var(--u-accent); }
 .hs-bar b { font: 500 13px/1 var(--font-mono); text-align: right; color: var(--u-ink); }
 .hs-why { margin: 0; font-size: 15px; line-height: 1.55; color: var(--u-text-2); }
 .hs-spec { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px; font-size: 13px; }
@@ -105,31 +102,40 @@ ul.hs-opts li.is-on::before { box-shadow: inset 0 0 0 4px var(--u-accent); }
 }
 ul.hs-opts:first-of-type { grid-template-columns: 1fr 1fr; column-gap: 12px; }
 .app .ui-win__row.is-sel .ui-win__st { color: var(--u-ink); }
-#faq .frame { background:
-    radial-gradient(70% 60% at 18% 12%, color-mix(in oklab, var(--ground-surface) 80%, white), transparent 70%),
-    radial-gradient(60% 50% at 90% 100%, color-mix(in oklab, var(--ground-bg) 80%, var(--ground-accent)), transparent 70%),
-    var(--ground-bg); }
+#faq .frame { background: var(--ground-bg); }
 @media (max-width: 639px) { .hs-why { display: none; } }
 /* #steps stacks below 1280 (span-4 panels go two-up, then one column): two screens there */
 @media (max-width: 1279px) { #steps { --h: 2; --hm: 2; } }
 
 /* #sheet: the statement, then the real barber sheet on the lit ground */
 #sheet .mo-la__type { font-size: clamp(56px, 7.6vw, 112px); max-width: none; }
-.hs-sheet-frame { margin-top: var(--s-7); padding: var(--s-6); background:
-    radial-gradient(70% 60% at 18% 12%, color-mix(in oklab, var(--ground-surface) 80%, white), transparent 70%),
-    radial-gradient(60% 50% at 90% 100%, color-mix(in oklab, var(--ground-bg) 80%, var(--ground-accent)), transparent 70%),
-    var(--ground-bg); }
+.hs-sheet-frame { margin-top: var(--s-7); padding: var(--s-6); background: var(--ground-bg); }
 .hs-sheet { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .hs-sheet__cell { display: grid; gap: 6px; align-content: start; padding: 18px 20px; border-left: 1px solid var(--u-line); }
 .hs-sheet__cell:first-child { border-left: 0; }
 .hs-sheet__cell span { font-size: 13px; color: var(--u-muted); }
 .hs-sheet__cell b { font: 500 16px/1.35 var(--font-text); color: var(--u-ink); }
 .hs-sheet__cell--accent b { color: var(--u-accent-text); }
-@media (max-width: 1023px) {
+@media (max-width: 1279px) {
   .hs-sheet { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hs-sheet__cell--accent { grid-column: 1 / -1; }
   .hs-sheet__cell { border-left: 0; border-top: 1px solid var(--u-line); }
   .hs-sheet__cell:nth-child(-n+2) { border-top: 0; }
 }
 @media (max-width: 639px) { .hs-sheet-frame { padding: var(--s-4); } .hs-sheet { grid-template-columns: minmax(0, 1fr); } .hs-sheet__cell:nth-child(2) { border-top: 1px solid var(--u-line); } }
 /* the phone shows the window's first rows only; the lower ones would sit under its fade */
 @media (max-width: 639px) { .ly-piece--main .d-row:nth-child(n+5) { display: none; } }
+
+/* Signature: clipper guard sizes as small mono tags (same as the app's barber sheet) */
+.guard { display: inline-block; padding: 0 6px; margin-right: 2px; font: 500 13px/20px var(--font-mono); color: #1f1b16; background: #efe9df; border: 1px solid rgb(31 27 22 / .18); border-radius: 4px; font-variant-numeric: tabular-nums; }
+
+/* #sheet: the barber sheet as a paper ticket on the counter */
+.hs-sheet { position: relative; background: #fffdf8; border: 1px solid rgb(31 27 22 / .1); border-radius: 4px; box-shadow: 0 8px 24px rgb(31 27 22 / .08); }
+.hs-sheet::before { content: ""; position: absolute; left: -1px; right: -1px; top: -1px; height: 8px; background: radial-gradient(circle at 6px 0, var(--ground-bg) 5px, transparent 5.5px) 0 0 / 12px 8px repeat-x; }
+.hs-sheet__cell { padding: 28px 20px 20px; border-left-style: dashed; }
+.hs-sheet__cell span { font: 400 12px/16px var(--font-mono); color: #6f665b; }
+.hs-sheet__cell b { font: 400 14px/22px var(--font-mono); color: #1f1b16; }
+.hs-sheet__cell--accent b { color: #a3271b; }
+
+/* Rank circles in the results mock: one neutral, the selected row keeps the accent */
+.app .ui-avatar[data-tone] { background: #efe9df; color: #5e554a; }

@@ -145,9 +145,19 @@
     }
   }
 
+  function escapeHtml(text) {
+    const named = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' };
+    return String(text ?? '').replace(/[&<>"']/g, (c) => named[c]);
+  }
+
+  // Clipper guard sizes (#2, #0.5) become small mono tags on the barber sheet.
+  function withGuardTags(text) {
+    return escapeHtml(text).replace(/#\d+(?:\.\d+)?/g, (g) => `<span class="guard">${g}</span>`);
+  }
+
   // --- Loading & Error Helpers ---
   function showLoading(title, message) {
-    elements.loadingTitle.textContent = title || 'Processing...';
+    elements.loadingTitle.textContent = title || 'Working';
     elements.loadingMsg.textContent = message || 'Please wait a moment.';
     elements.loadingOverlay.classList.remove('hidden');
   }
@@ -347,8 +357,8 @@
     if (!state.selectedFile) return;
 
     showLoading(
-      'Analyzing Facial Proportions',
-      'MediaPipe is detecting 478 landmarks and checking photo quality...'
+      'Measuring your face',
+      'Finding 478 landmarks and checking the photo'
     );
 
     const formData = new FormData();
@@ -406,8 +416,8 @@
     state.preferences.maintenance_preference = maintEl ? maintEl.value : 'low';
 
     showLoading(
-      'Evaluating Hairstyle Compatibility',
-      'Running compatibility scoring across 30 catalog entries...'
+      'Ranking the 30 cuts',
+      'Scoring each cut for your face, hair and upkeep'
     );
 
     try {
@@ -448,14 +458,14 @@
     const shape = state.analysisResult.face_shape || 'Oval';
     const confPct = Math.round((state.analysisResult.confidence || 0.9) * 100);
 
-    elements.detectedShapeName.textContent = shape.toUpperCase();
-    elements.detectedShapeConfidence.textContent = `${confPct}% Classifier Confidence`;
+    elements.detectedShapeName.textContent = shape.charAt(0).toUpperCase() + shape.slice(1);
+    elements.detectedShapeConfidence.textContent = `${confPct}% classifier confidence`;
 
     elements.recommendationsContainer.innerHTML = '';
 
     state.recommendations.forEach((item) => {
       const card = document.createElement('div');
-      card.className = 'recommendation-card';
+      card.className = 'rec-row';
       card.setAttribute('role', 'button');
       card.setAttribute('tabindex', '0');
       card.setAttribute(
@@ -463,16 +473,18 @@
         `View details for ${item.style_name}, ${item.compatibility_percentage}% match`
       );
 
+      const pct = Number(item.compatibility_percentage) || 0;
       card.innerHTML = `
-        <div>
-          <span class="rec-rank-badge">#${item.rank} MATCH</span>
-          <div class="rec-title">${item.style_name}</div>
-          <div class="rec-desc">${item.description}</div>
-        </div>
-        <div class="rec-score-box">
-          <div class="rec-score-pct">${item.compatibility_percentage}%</div>
-          <span class="rec-view-link">View Details →</span>
-        </div>
+        <span class="rec-rank">${Number(item.rank) || ''}</span>
+        <span class="rec-body">
+          <span class="rec-title">${escapeHtml(item.style_name)}</span>
+          <span class="rec-desc">${escapeHtml(item.description)}</span>
+        </span>
+        <span class="rec-score">
+          <span class="rec-score-pct">${pct}%</span>
+          <span class="rec-bar" aria-hidden="true"><i style="width: ${pct}%"></i></span>
+        </span>
+        <svg class="icon rec-chevron" aria-hidden="true"><use href="#i-right"/></svg>
       `;
 
       card.addEventListener('click', () => {
@@ -499,7 +511,7 @@
     state.selectedStyle = item;
     state.barberSheet = null;
 
-    elements.detailRankBadge.textContent = `#${item.rank} Match`;
+    elements.detailRankBadge.textContent = `Rank ${item.rank}`;
     elements.detailStyleName.textContent = item.style_name;
     elements.detailStyleDesc.textContent = item.description;
     elements.detailScorePct.textContent = `${item.compatibility_percentage}%`;
@@ -527,7 +539,7 @@
     });
 
     // Request Explanation
-    elements.detailExplanationBody.textContent = 'Generating tailored explanation...';
+    elements.detailExplanationBody.textContent = 'Writing the explanation…';
     showScreen('detail');
 
     try {
@@ -615,12 +627,12 @@
   }
 
   function renderBarberSheet(card) {
-    elements.barberSheetTitle.textContent = card.style_name.toUpperCase();
-    elements.barberSides.textContent = card.sides_and_back;
-    elements.barberTop.textContent = card.top_and_crown;
+    elements.barberSheetTitle.textContent = card.style_name;
+    elements.barberSides.innerHTML = withGuardTags(card.sides_and_back);
+    elements.barberTop.innerHTML = withGuardTags(card.top_and_crown);
     elements.barberTechnique.textContent = card.texture_and_technique;
     elements.barberFinish.textContent = card.styling_and_finish;
-    elements.barberInterval.textContent = `Touch-up every ${card.maintenance_interval_weeks} weeks`;
+    elements.barberInterval.textContent = `Every ${card.maintenance_interval_weeks} weeks`;
   }
 
   elements.btnBackToDetail.addEventListener('click', () => {
@@ -638,7 +650,7 @@
     const card = state.barberSheet || fallbackBarberCard(item);
     const summaryText =
       card.summary_text ||
-      `BARBER INSTRUCTION SHEET: ${card.style_name.toUpperCase()}\n` +
+      `Barber sheet: ${card.style_name}\n` +
         `• Sides & Back: ${card.sides_and_back}\n` +
         `• Top & Crown:  ${card.top_and_crown}\n` +
         `• Technique:    ${card.texture_and_technique}\n` +
@@ -650,7 +662,7 @@
       .writeText(summaryText)
       .then(() => {
         const originalText = elements.btnCopyBarber.innerHTML;
-        elements.btnCopyBarber.innerHTML = '<span>✓ Copied to Clipboard!</span>';
+        elements.btnCopyBarber.innerHTML = '<span>Copied</span>';
         announce('Barber summary copied to clipboard.');
         setTimeout(() => {
           elements.btnCopyBarber.innerHTML = originalText;
