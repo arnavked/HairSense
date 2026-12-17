@@ -238,7 +238,14 @@ After feature preparation, create a blind sample for two independent reviewers:
 python scripts/create_face_shape_label_review.py --per-class 50
 ```
 
-Have the reviewers fill their sheets separately without seeing the source labels or model predictions. Once both sheets are complete, summarize agreement and image visibility:
+Have the reviewers fill their sheets separately without seeing the source labels or model predictions. Each reviewer can use the local labeling page, which opens in the browser, saves every answer straight into their own sheet, and never reads the answer key or the other sheet:
+
+```bash
+python scripts/label_review_server.py --sheet a   # reviewer A
+python scripts/label_review_server.py --sheet b   # reviewer B
+```
+
+Once both sheets are complete, summarize agreement and image visibility:
 
 ```bash
 python scripts/analyze_face_shape_label_review.py
