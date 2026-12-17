@@ -1,0 +1,135 @@
+/* HairSense landing: page CSS only inside visuals (the kit has no rule for these), plus one --p-h per card group. */
+
+/* the hero art: the page's sage lit ground with one soft light and a fine grain (the page's one effect) */
+.hero__art { background:
+    radial-gradient(70% 60% at 18% 12%, color-mix(in oklab, var(--ground-surface) 80%, white), transparent 70%),
+    radial-gradient(60% 50% at 90% 100%, color-mix(in oklab, var(--ground-bg) 80%, var(--ground-accent)), transparent 70%),
+    var(--ground-bg); }
+.hero__art::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .22; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .3 0 0 0 0 .3 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.hero__art > .ly-piece--note { left: var(--s-6); bottom: var(--s-6); width: 300px; z-index: 2; }
+.hero__proof { font-size: var(--t-small); color: var(--muted); }
+.d-note__line { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 13px; color: #3d4247; border-top: 1px solid rgb(0 0 0 / .06); }
+.d-note__line:first-of-type { border-top: 0; }
+.d-note__line i { width: 18px; height: 18px; border-radius: 50%; flex: none; display: grid; place-items: center; background: #fbe9e7; color: #a3271b; font-style: normal; font-size: 13px; font-weight: 600; }
+.d-note__line b { font-weight: 500; color: #16181a; }
+.ly-piece--main .d-row { grid-template-columns: 36px minmax(0, 1fr) 56px 96px; }
+.ly-piece--main .d-main { padding-right: var(--ly-cut-room); }
+.hs-rank { display: grid; place-items: center; background: #f2f2f2; color: #3d4247; font: 500 13px/1 var(--font-mono); }
+@media (max-width: 639px) { .ly-piece--main .d-row { grid-template-columns: 36px minmax(0, 1fr) 96px; } }
+@media (max-width: 1023px) { .hero__art > .ly-piece--note { left: var(--s-4); bottom: var(--s-4); width: 270px; } }
+
+/* #results: the app frame (sections-library.md, app-frame) */
+.hs-intro { margin: 0; }
+.app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
+.app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
+.app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+.app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
+.app .ui-win__row.is-sel { background: var(--u-tint); }
+@media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+@media (max-width: 1023px) {
+  .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .app > .app__pane--list { max-height: 252px; }
+  .app > .app__pane--list::after { display: none; }
+  .app .ui-win__side { display: none; }
+  .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
+  .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
+}
+@media (max-width: 639px) {
+  .app.ui { grid-template-rows: minmax(0, 1fr); }
+  .app > .app__pane--list { display: none; }
+  .app > .app__pane + .app__pane { border-top: 0; }
+}
+
+/* the open style: HairSense's own detail screen */
+.hs-detail { padding: 28px 32px; display: grid; gap: 22px; align-content: start; color: var(--u-ink); }
+.hs-detail__head { display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; }
+.hs-detail__head h3 { margin: 10px 0 4px; font: var(--display-weight) 28px/1.1 var(--font-display); letter-spacing: -0.02em; }
+.hs-detail__head p { margin: 0; color: var(--u-text-2); font-size: 15px; line-height: 1.45; max-width: 44ch; }
+.hs-score { flex: none; width: 88px; height: 88px; border-radius: 50%; display: grid; place-content: center; text-align: center; border: 3px solid var(--u-accent); }
+.hs-score b { font: 500 24px/1 var(--font-display); }
+.hs-score span { font-size: 13px; color: var(--u-muted); }
+.hs-bars { display: grid; gap: 10px; }
+.hs-bar { display: grid; grid-template-columns: 170px minmax(0, 1fr) 32px; gap: 12px; align-items: center; font-size: 13px; color: var(--u-text-2); }
+.hs-bar i { height: 6px; border-radius: 3px; background: var(--u-fill-2); position: relative; overflow: hidden; }
+.hs-bar i::before { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--v) * 100%); background: var(--u-accent); border-radius: 3px; }
+.hs-bar b { font: 500 13px/1 var(--font-mono); text-align: right; color: var(--u-ink); }
+.hs-why { margin: 0; font-size: 15px; line-height: 1.55; color: var(--u-text-2); }
+.hs-spec { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px; font-size: 13px; }
+.hs-spec dt { color: var(--u-muted); }
+.hs-spec dd { margin: 0; color: var(--u-ink); font-weight: 500; }
+.hs-spec--wide { padding-top: 16px; border-top: 1px solid var(--u-line); }
+@media (max-width: 639px) { .hs-detail { padding: 20px; } .hs-bar { grid-template-columns: 120px minmax(0, 1fr) 28px; } .hs-score { width: 68px; height: 68px; } }
+
+/* #steps: three cards, one panel height */
+#steps .panel { --p-h: 300px; }
+.hs-ask, .hs-mini { padding: 18px 20px; display: grid; gap: 12px; }
+.hs-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.hs-opts span { padding: 6px 10px; border-radius: 999px; border: 1px solid var(--u-border); font-size: 13px; color: var(--u-text-2); background: var(--u-bg); }
+.hs-opts span.is-on { border-color: var(--u-accent); background: var(--u-tint); color: var(--u-accent-text); font-weight: 500; }
+@media (max-width: 639px) { #steps .panel { --p-h: 200px; } }
+
+/* the nav panel's card holds a small barber sheet */
+.menu-sheet { display: grid; place-items: center; padding: var(--s-4); background: var(--p-surface); }
+.menu-sheet .hs-mini { width: 100%; }
+
+/* #scoring on the dark band */
+.hs-split-text { display: grid; gap: var(--s-5); align-content: start; }
+.hs-split-text h2, .hs-split-text p { margin: 0; }
+.hs-facts { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-2); }
+.hs-facts li { padding-top: var(--s-2); border-top: 1px solid color-mix(in oklab, currentColor 18%, transparent); }
+#scoring .frame { aspect-ratio: 5 / 4; display: grid; }
+#scoring .dg { width: 100%; height: 100%; }
+@media (max-width: 639px) { #scoring .frame { aspect-ratio: 1; } }
+
+/* fixes from the checker: body text in the ink, options as a radio list (not buttons), the photo-check mock */
+.hs-intro, #sheet .mo-la__sub { color: var(--ink); }
+.app .ui-win__row.is-sel .ui-win__sub { color: var(--u-text-2); }
+ul.hs-opts { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+ul.hs-opts li { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-size: 13px; color: var(--u-text-2); border: 0; background: none; }
+ul.hs-opts li::before { content: ""; width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--u-line-2); flex: none; }
+ul.hs-opts li.is-on { color: var(--u-ink); font-weight: 500; }
+ul.hs-opts li.is-on::before { box-shadow: inset 0 0 0 4px var(--u-accent); }
+.hs-fail { padding: 20px 22px; display: grid; gap: 14px; }
+.hs-fail__why { margin: 0; font-size: 15px; line-height: 1.45; color: var(--u-ink); }
+.hs-fail__tips { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 13px; color: var(--u-text-2); }
+.hs-fail__tips li { display: flex; gap: 10px; align-items: center; }
+.hs-fail__tips li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--u-accent); flex: none; }
+.hs-fail__btn { justify-self: start; padding: 8px 14px; border-radius: var(--u-r2); background: var(--u-ink); color: var(--u-bg); font-size: 13px; font-weight: 500; }
+#faq .frame { aspect-ratio: 5 / 4; background: var(--p-surface); }
+@media (max-width: 639px) {
+  #scoring .frame { aspect-ratio: 4 / 5; }
+  #faq .frame { aspect-ratio: 1; }
+  .hs-spec--wide { display: none; }
+}
+ul.hs-opts:first-of-type { grid-template-columns: 1fr 1fr; column-gap: 12px; }
+.app .ui-win__row.is-sel .ui-win__st { color: var(--u-ink); }
+#faq .frame { background:
+    radial-gradient(70% 60% at 18% 12%, color-mix(in oklab, var(--ground-surface) 80%, white), transparent 70%),
+    radial-gradient(60% 50% at 90% 100%, color-mix(in oklab, var(--ground-bg) 80%, var(--ground-accent)), transparent 70%),
+    var(--ground-bg); }
+@media (max-width: 639px) { .hs-why { display: none; } }
+/* #steps stacks below 1280 (span-4 panels go two-up, then one column): two screens there */
+@media (max-width: 1279px) { #steps { --h: 2; --hm: 2; } }
+
+/* #sheet: the statement, then the real barber sheet on the lit ground */
+#sheet .mo-la__type { font-size: clamp(56px, 7.6vw, 112px); max-width: none; }
+.hs-sheet-frame { margin-top: var(--s-7); padding: var(--s-6); background:
+    radial-gradient(70% 60% at 18% 12%, color-mix(in oklab, var(--ground-surface) 80%, white), transparent 70%),
+    radial-gradient(60% 50% at 90% 100%, color-mix(in oklab, var(--ground-bg) 80%, var(--ground-accent)), transparent 70%),
+    var(--ground-bg); }
+.hs-sheet { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.hs-sheet__cell { display: grid; gap: 6px; align-content: start; padding: 18px 20px; border-left: 1px solid var(--u-line); }
+.hs-sheet__cell:first-child { border-left: 0; }
+.hs-sheet__cell span { font-size: 13px; color: var(--u-muted); }
+.hs-sheet__cell b { font: 500 16px/1.35 var(--font-text); color: var(--u-ink); }
+.hs-sheet__cell--accent b { color: var(--u-accent-text); }
+@media (max-width: 1023px) {
+  .hs-sheet { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hs-sheet__cell { border-left: 0; border-top: 1px solid var(--u-line); }
+  .hs-sheet__cell:nth-child(-n+2) { border-top: 0; }
+}
+@media (max-width: 639px) { .hs-sheet-frame { padding: var(--s-4); } .hs-sheet { grid-template-columns: minmax(0, 1fr); } .hs-sheet__cell:nth-child(2) { border-top: 1px solid var(--u-line); } }
+/* the phone shows the window's first rows only; the lower ones would sit under its fade */
+@media (max-width: 639px) { .ly-piece--main .d-row:nth-child(n+5) { display: none; } }

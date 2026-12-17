@@ -31,3 +31,7 @@ scripts
 .env.*
 !.env.example
 deploy/certs
+
+# Design-skill working files
+frontend/.taste-skill
+frontend/shots

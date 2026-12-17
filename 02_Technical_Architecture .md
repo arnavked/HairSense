@@ -1,4 +1,4 @@
-# HairMatch — Technical Architecture (V1)
+# HairSense — Technical Architecture (V1)
 
 **Version:** 1.0
 **Status:** Draft for review

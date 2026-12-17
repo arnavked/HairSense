@@ -1,5 +1,5 @@
 """
-HairSense / HairMatch FastAPI Backend Application.
+HairSense FastAPI Backend Application.
 
 Fulfills:
 - BE-001: Photo upload endpoint with type/size validation (JPEG/PNG, <=10MB)
@@ -55,7 +55,10 @@ APP_CONTENT_SECURITY_POLICY = (
     "img-src 'self' data: blob:; "
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
     "font-src https://fonts.gstatic.com; "
-    "script-src 'self'; "
+    # The two hashes allow the landing page's inline head lines (hero entrance and
+    # moment guards from the design kit); update them if those lines change.
+    "script-src 'self' 'sha256-tLacyvDXM7iOBdrKicHZHGDOpIjXw5dTwO25l/lTFaI=' "
+    "'sha256-1bYHHe3SE5ji7T/2HhIPPaOd3hoICy83QpaTDL+iRYk='; "
     "connect-src 'self'; "
     "frame-ancestors 'none'; "
     "base-uri 'self'; "
@@ -74,7 +77,7 @@ DOCS_CONTENT_SECURITY_POLICY = (
 )
 
 app = FastAPI(
-    title="HairMatch API",
+    title="HairSense API",
     version="1.0.0",
     description="AI-assisted hairstyle recommendation backend",
 )
@@ -100,12 +103,25 @@ app.add_middleware(
 FRONTEND_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend"
 )
+# Top-level frontend files the landing page links to; anything else under
+# frontend/ is reached only through /static or /assets.
+FRONTEND_PAGES = {"app.html", "privacy.html", "page.css", "favicon.svg"}
+
 if os.path.exists(FRONTEND_DIR):
     app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
+    app.mount(
+        "/assets",
+        StaticFiles(directory=os.path.join(FRONTEND_DIR, "assets")),
+        name="assets",
+    )
 
     @app.get("/")
     def serve_frontend():
         return FileResponse(os.path.join(FRONTEND_DIR, "index.html"))
+
+    @app.get("/app")
+    def serve_app_flow():
+        return FileResponse(os.path.join(FRONTEND_DIR, "app.html"))
 
 
 # BE-006: Sliding-window rate limiter. In-memory by default; set
@@ -222,7 +238,7 @@ async def security_and_cache_headers_middleware(request: Request, call_next):
 
     if path.startswith("/api/") or path == "/health":
         response.headers.setdefault("Cache-Control", "no-store")
-    elif path.startswith("/static/"):
+    elif path.startswith(("/static/", "/assets/")):
         response.headers.setdefault("Cache-Control", "public, max-age=3600")
     else:
         response.headers.setdefault("Cache-Control", "no-cache")
@@ -367,7 +383,7 @@ def health_check():
     engine = get_explanation_engine()
     return {
         "status": "ok",
-        "service": "HairMatch API",
+        "service": "HairSense API",
         "version": "1.0.0",
         "explanation_mode": "llm" if engine.enabled else "template",
         "rate_limit_backend": rate_limiter.backend,
@@ -606,3 +622,13 @@ def get_barber_sheet(style_id: str):
         "maintenance_interval_weeks": card.maintenance_interval_weeks,
         "summary_text": card.summary_text,
     }
+
+
+# Registered last so it never shadows /health or the API routes.
+if os.path.exists(FRONTEND_DIR):
+
+    @app.get("/{name}", include_in_schema=False)
+    def serve_frontend_page(name: str):
+        if name not in FRONTEND_PAGES:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+        return FileResponse(os.path.join(FRONTEND_DIR, name))

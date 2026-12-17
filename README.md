@@ -308,8 +308,6 @@ The evaluator rejects incomplete class coverage, non-blind or unadjudicated labe
 | `07_Face_Shape_Labeling_Guide.md` | Face-shape annotation rubric. |
 | `08_Model_Card.md` | Intended use, training-data provenance, limitations, and evaluation status for the bundled classifier. |
 
-The repository currently contains both root-level face modules and the `vision/` package. The training and evaluation scripts import `vision/`; use that package as the reference implementation for these workflows while the duplicate files are consolidated.
-
 ## 🌱 Roadmap
 
 1. Complete the blind label review and use its agreement and visibility results to decide how much more of the training data needs review.
@@ -317,7 +315,7 @@ The repository currently contains both root-level face modules and the `vision/`
 3. Improve and re-evaluate the five-class pilot on clearer, independently reviewed data.
 4. Collect Diamond examples and build a balanced six-class real-photo training set.
 5. Replace the synthetic-baseline classifier with the validated real-photo model and improve recommendation tie-breaking so distinct styles do not all score the same.
-6. Add HTTPS/TLS and deployment configuration, and have the in-app privacy notice reviewed by the operator before exposing the app publicly.
+6. Have the in-app privacy notice reviewed by the operator before exposing the app publicly.
 7. Consider visual try-on or salon tools only after the core classifier and recommendation quality have been validated.
 
 See [01_PRD_V1.md](01_PRD_V1.md), [02_Technical_Architecture.md](02_Technical_Architecture%20.md), and [05_Feature_Ticket_List.md](05_Feature_Ticket_List%20.md) for the broader product scope and implementation plan.
