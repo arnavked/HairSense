@@ -175,6 +175,14 @@ button { font: inherit; color: inherit; }
 .preview-wrapper { position: relative; z-index: 1; display: grid; justify-items: center; gap: 16px; }
 .image-preview { display: block; max-width: 100%; max-height: 360px; border-radius: var(--r-card); object-fit: contain; }
 
+/* Haircut preview */
+.preview-box { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
+.preview-consent { max-width: 40rem; padding: 16px; background: var(--raised); border-radius: var(--r-control); }
+.preview-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.preview-status:not(:empty) { margin-top: 8px; color: var(--text-2); }
+.preview-figure img { display: block; max-width: 100%; max-height: 70vh; border-radius: var(--r-card); }
+.preview-figure figcaption { margin-top: 8px; font-size: 13px; color: var(--text-3); }
+
 /* Camera scan */
 .camera-panel { display: grid; justify-items: center; text-align: center; padding: 24px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-panel); }
 .camera-frame { position: relative; width: min(100%, 360px, 36vh); min-width: 220px; aspect-ratio: 3 / 4; overflow: hidden; border-radius: var(--r-card); background: var(--text); }

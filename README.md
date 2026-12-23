@@ -167,6 +167,8 @@ The API reads a few optional environment variables:
 | `HAIRSENSE_ALLOWED_ORIGINS` | `http://localhost:8000,http://127.0.0.1:8000` | Comma-separated CORS origins. |
 | `HAIRSENSE_TRUST_PROXY` | unset | Set to `1` only behind a trusted reverse proxy that sets `X-Real-IP` or appends to `X-Forwarded-For`. |
 | `HAIRSENSE_FORCE_HTTPS` | on when `RENDER` is set | Set to `1` to redirect requests that the proxy reports as `X-Forwarded-Proto: http` to HTTPS. |
+| `GEMINI_API_KEY` | unset | Turns on "Preview this cut on me". With the visitor's consent their photo is sent to Google Gemini; each preview is billed. |
+| `HAIRSENSE_TRYON_DAILY_LIMIT` | `50` | Previews allowed for all visitors together in any 24 hours. |
 | `HAIRSENSE_LLM_API_KEY` | unset | Enables opt-in LLM explanation polishing when set. |
 | `HAIRSENSE_LLM_BASE_URL` | `https://api.openai.com/v1` | OpenAI-compatible API base URL. |
 | `HAIRSENSE_LLM_MODEL` | `gpt-4o-mini` | Chat-completions model name. |
@@ -175,7 +177,7 @@ The API reads a few optional environment variables:
 
 The rate limiter defaults to a per-process in-memory window. Set `HAIRSENSE_REDIS_URL` to share limits across uvicorn workers or replicas; the Redis backend uses an atomic Lua script and falls back to the in-process limiter (logging a warning) if Redis is unreachable.
 
-LLM polishing is off by default. When enabled, only the face-shape label, hair texture, maintenance preference, style name/description, and compatibility percentage are sent; photos and landmarks are never sent to the LLM provider. Any provider error, timeout, or malformed response falls back to the deterministic template explanation. `/health` reports whether the active mode is `llm` or `template`, the active `rate_limit_backend` (`memory` or `redis`), and includes the classifier's `training_data_source` and `real_photo_validation` status so the current synthetic baseline is not mistaken for a validated model.
+LLM polishing is off by default. When enabled, only the face-shape label, hair texture, maintenance preference, style name/description, and compatibility percentage are sent; photos and landmarks are never sent to the LLM provider. (The separate haircut preview does send the photo to Google, only after the visitor agrees.) Any provider error, timeout, or malformed response falls back to the deterministic template explanation. `/health` reports whether the active mode is `llm` or `template`, the active `rate_limit_backend` (`memory` or `redis`), and includes the classifier's `training_data_source` and `real_photo_validation` status so the current synthetic baseline is not mistaken for a validated model.
 
 #### Run with Docker
 

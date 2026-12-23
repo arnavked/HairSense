@@ -63,7 +63,7 @@
           </div>
           <p class="fine-print">
             <svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"/></svg>
-            <span>Your photo is used for one request and then discarded. <button type="button" id="btn-privacy-note" class="link-button">Read the privacy details</button></span>
+            <span>HairSense does not store your photo. <button type="button" id="btn-privacy-note" class="link-button">Read the privacy details</button></span>
           </p>
           <p class="fine-print">Face-shape results are estimates from a prototype model, not validated biometric measurements.</p>
         </div>
@@ -249,6 +249,22 @@
             </div>
           </div>
 
+          <div id="preview-box" class="preview-box hidden">
+            <button id="btn-preview" class="btn btn-secondary">Preview this cut on me</button>
+            <div id="preview-consent" class="preview-consent hidden">
+              <p>Your photo will be sent to Google's Gemini service to draw this cut on it. Google handles it under its own terms. Nothing is sent until you agree.</p>
+              <div class="preview-actions">
+                <button id="btn-preview-agree" class="btn btn-primary">Send photo and preview</button>
+                <button id="btn-preview-cancel" class="btn btn-secondary">Not now</button>
+              </div>
+            </div>
+            <p id="preview-status" class="preview-status" role="status"></p>
+            <figure id="preview-figure" class="preview-figure hidden">
+              <img id="preview-image" alt="">
+              <figcaption>AI-made preview. A real haircut will look different.</figcaption>
+            </figure>
+          </div>
+
           <div class="explanation-box">
             <h3 class="explanation-headline" id="detail-explanation-headline">Why the French Crop suits you</h3>
             <p id="detail-explanation-body" class="explanation-body">Loading the explanation…</p>
@@ -345,7 +361,8 @@
         <li>The app has no user accounts and does not set tracking cookies.</li>
         <li>Operational logs may include timestamps, status, and latency. They do not include photo bytes or full landmark coordinates.</li>
         <li>Face-shape estimates are exploratory, not validated biometric measurements. Do not use them for medical, identity, or security decisions.</li>
-        <li>If the operator enables optional AI explanations, only the face-shape label, hair texture, maintenance preference, style name/description, and match percentage are sent to the configured provider. Photos and landmarks are never sent.</li>
+        <li>If the operator enables optional AI explanations, only the face-shape label, hair texture, maintenance preference, style name/description, and match percentage are sent to the configured provider. That explanation request never includes photos or landmarks.</li>
+        <li>If you ask for a haircut preview and agree, your photo is resized, stripped of hidden data such as location, and sent to Google's Gemini service. Google handles it under its own terms. HairSense does not store the photo or the preview.</li>
         <li>Your hosting provider may keep standard server access logs. Contact the operator for retention details.</li>
       </ul>
       <button type="button" id="btn-privacy-close" class="btn btn-primary">Close</button>

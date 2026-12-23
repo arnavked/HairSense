@@ -16,6 +16,9 @@
     },
     recommendations: [],
     selectedStyle: null,
+    photo: null, // the photo or scan frame that passed the check
+    previewAllowed: false, // the visitor agreed to send it to Google
+    previews: {}, // style id -> object URL, so a cut is only paid for once
   };
 
   // DOM Elements
@@ -391,11 +394,105 @@
 
       // Quality passed -> Save analysis and proceed to questions (FE-004)
       state.analysisResult = data;
+      usePhoto(state.selectedFile);
       showScreen('questions');
     } catch (err) {
       hideLoading();
       showError('Unable to connect to the backend server. Please check your connection.');
     }
+  });
+
+  // --- Haircut preview: the photo goes to Google only after the visitor agrees ---
+  const preview = {
+    box: document.getElementById('preview-box'),
+    start: document.getElementById('btn-preview'),
+    consent: document.getElementById('preview-consent'),
+    agree: document.getElementById('btn-preview-agree'),
+    cancel: document.getElementById('btn-preview-cancel'),
+    status: document.getElementById('preview-status'),
+    figure: document.getElementById('preview-figure'),
+    image: document.getElementById('preview-image'),
+    pending: new Set(), // style ids being made, so a second click cannot pay twice
+  };
+
+  fetch('/health')
+    .then((res) => res.json())
+    .then((data) => preview.box.classList.toggle('hidden', !data.preview_available))
+    .catch(() => {});
+
+  function usePhoto(photo) {
+    Object.values(state.previews).forEach((url) => URL.revokeObjectURL(url));
+    state.previews = {};
+    state.photo = photo;
+  }
+
+  function resetPreview() {
+    const style = state.selectedStyle;
+    const url = state.previews[style.style_id];
+    const busy = preview.pending.has(style.style_id);
+    preview.consent.classList.add('hidden');
+    preview.status.textContent = busy ? 'Making the preview. This can take up to a minute.' : '';
+    preview.figure.classList.toggle('hidden', !url);
+    preview.start.classList.toggle('hidden', Boolean(url) || busy);
+    if (url) {
+      preview.image.src = url;
+      preview.image.alt = `AI preview of the ${style.style_name} on your photo`;
+    }
+  }
+
+  async function requestPreview() {
+    const photo = state.photo;
+    const id = state.selectedStyle && state.selectedStyle.style_id;
+    if (!photo || !id || preview.pending.has(id)) return;
+
+    preview.pending.add(id);
+    resetPreview();
+
+    const formData = new FormData();
+    formData.append('file', photo, 'photo.jpg');
+    formData.append('style_id', id);
+    formData.append('consent', 'true');
+
+    let problem = '';
+    try {
+      const response = await fetch('/api/preview', { method: 'POST', body: formData });
+      if (response.ok) {
+        const blob = await response.blob();
+        if (photo === state.photo) state.previews[id] = URL.createObjectURL(blob);
+      } else {
+        const data = await response.json().catch(() => ({}));
+        problem = data.detail || 'The preview could not be made.';
+      }
+    } catch (err) {
+      problem = 'Unable to reach the server. Please try again.';
+    }
+    preview.pending.delete(id);
+
+    // The visitor may have opened another cut while waiting.
+    if (state.selectedStyle && state.selectedStyle.style_id === id) {
+      resetPreview();
+      preview.status.textContent = problem;
+    }
+  }
+
+  preview.start.addEventListener('click', () => {
+    if (state.previewAllowed) {
+      requestPreview();
+      return;
+    }
+    preview.start.classList.add('hidden');
+    preview.consent.classList.remove('hidden');
+    preview.agree.focus();
+  });
+
+  preview.agree.addEventListener('click', () => {
+    state.previewAllowed = true;
+    requestPreview();
+  });
+
+  preview.cancel.addEventListener('click', () => {
+    resetPreview();
+    preview.start.focus();
   });
 
   // --- Camera scan: send still frames to the same quality check until one passes ---
@@ -496,6 +593,7 @@
         }
         if (data.passed) {
           state.analysisResult = data;
+          usePhoto(blob);
           showScreen('questions');
           return;
         }
@@ -646,6 +744,7 @@
     elements.detailStyleName.textContent = item.style_name;
     elements.detailStyleDesc.textContent = item.description;
     elements.detailScorePct.textContent = `${item.compatibility_percentage}%`;
+    resetPreview();
 
     // Factor Breakdown Bars
     const bd = item.score_breakdown || {

@@ -157,6 +157,13 @@ def build_rate_limiter_from_env() -> InMemoryRateLimiter | RedisRateLimiter:
     window_seconds = env_positive_int(
         "HAIRSENSE_RATE_LIMIT_WINDOW", DEFAULT_WINDOW_SECONDS
     )
+    return build_rate_limiter(max_requests, window_seconds)
+
+
+def build_rate_limiter(
+    max_requests: int, window_seconds: int
+) -> InMemoryRateLimiter | RedisRateLimiter:
+    """Redis-backed when HAIRSENSE_REDIS_URL works, otherwise in this process."""
     fallback = InMemoryRateLimiter(max_requests, window_seconds)
 
     redis_url = os.getenv("HAIRSENSE_REDIS_URL", "").strip()

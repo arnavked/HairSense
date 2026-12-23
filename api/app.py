@@ -24,14 +24,19 @@ from typing import Literal, Optional
 
 import cv2
 import numpy as np
-from fastapi import FastAPI, File, HTTPException, Request, Response, UploadFile, status
+from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field, field_validator
 
-from api.rate_limit import build_rate_limiter_from_env
+from api import tryon
+from api.rate_limit import (
+    build_rate_limiter,
+    build_rate_limiter_from_env,
+    env_positive_int,
+)
 from barber.generator import BarberSheetGenerator
 from explanation.engine import ExplanationInput, LLMPolishedExplanationEngine
 from recommendation.engine import (
@@ -140,6 +145,11 @@ TRUST_PROXY_HEADERS = _env_flag("HAIRSENSE_TRUST_PROXY")
 FORCE_HTTPS = _env_flag("HAIRSENSE_FORCE_HTTPS", default=_env_flag("RENDER"))
 
 rate_limiter = build_rate_limiter_from_env()
+
+# Every preview costs money, so all visitors together share one rolling daily cap.
+preview_limiter = build_rate_limiter(
+    env_positive_int("HAIRSENSE_TRYON_DAILY_LIMIT", 50), 24 * 60 * 60
+)
 
 
 def _client_key(request: Request) -> str:
@@ -387,6 +397,7 @@ def health_check():
         "version": "1.0.0",
         "explanation_mode": "llm" if engine.enabled else "template",
         "rate_limit_backend": rate_limiter.backend,
+        "preview_available": tryon.api_key() is not None,
         "model": get_model_status(),
     }
 
@@ -409,15 +420,8 @@ def list_styles():
     ]
 
 
-@app.post("/api/analyze-photo", response_model=PhotoAnalysisResponse)
-def analyze_photo(file: UploadFile = File(...)):
-    """
-    BE-001 & BE-002: Upload photo, run quality checks, extract landmarks, classify face shape.
-    BE-008: Ephemeral processing in memory (photo is never saved to disk).
-
-    Declared as a sync endpoint so FastAPI runs the CPU-bound OpenCV/MediaPipe/ONNX
-    work in its threadpool instead of blocking the event loop.
-    """
+def read_upload_image(file: UploadFile) -> Image.Image:
+    """Validate an uploaded photo and decode it in memory, upright and in RGB."""
     # File validation: MIME type check
     valid_content_types = {"image/jpeg", "image/jpg", "image/png"}
     if file.content_type not in valid_content_types:
@@ -454,8 +458,7 @@ def analyze_photo(file: UploadFile = File(...)):
                         "under 40 megapixels and 10,000 pixels per side."
                     ),
                 )
-            rgb_image = image.convert("RGB")
-            image_bgr = cv2.cvtColor(np.asarray(rgb_image), cv2.COLOR_RGB2BGR)
+            return image.convert("RGB")
     except HTTPException:
         raise
     except (
@@ -468,6 +471,19 @@ def analyze_photo(file: UploadFile = File(...)):
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Unable to decode uploaded image file.",
         )
+
+
+@app.post("/api/analyze-photo", response_model=PhotoAnalysisResponse)
+def analyze_photo(file: UploadFile = File(...)):
+    """
+    BE-001 & BE-002: Upload photo, run quality checks, extract landmarks, classify face shape.
+    BE-008: Ephemeral processing in memory (photo is never saved to disk).
+
+    Declared as a sync endpoint so FastAPI runs the CPU-bound OpenCV/MediaPipe/ONNX
+    work in its threadpool instead of blocking the event loop.
+    """
+    rgb_image = read_upload_image(file)
+    image_bgr = cv2.cvtColor(np.asarray(rgb_image), cv2.COLOR_RGB2BGR)
 
     if image_bgr is None or image_bgr.size == 0:
         raise HTTPException(
@@ -623,6 +639,60 @@ def get_barber_sheet(style_id: str):
         "summary_text": card.summary_text,
     }
 
+
+@app.post("/api/preview")
+def preview_haircut(
+    file: UploadFile = File(...),
+    style_id: str = Form(...),
+    consent: bool = Form(False),
+):
+    """
+    Show one catalog cut on the visitor's photo. The photo goes to Google, so
+    consent is required here and not only in the page.
+    """
+    if not consent:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Agree to send your photo to Google before asking for a preview.",
+        )
+    key = tryon.api_key()
+    if not key:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Previews are not switched on.",
+        )
+    style = next((s for s in load_catalog() if s.id == style_id), None)
+    if style is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Hairstyle with id '{style_id}' not found.",
+        )
+
+    # Re-encoding drops EXIF data (including GPS) before the photo leaves.
+    buffer = BytesIO()
+    read_upload_image(file).save(buffer, "PNG")
+    buffer.seek(0)
+    photo = tryon.prepare_photo(buffer)
+
+    if not preview_limiter.check("tryon-daily").allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Today's previews are used up. Please try again tomorrow.",
+        )
+
+    try:
+        result = tryon.request_preview(key, photo, tryon.build_prompt(style))
+    except Exception as exc:
+        # Log the kind of failure only: the reply could echo request content.
+        logger.warning(
+            "Preview failed: %s %s", type(exc).__name__, getattr(exc, "code", "")
+        )
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="The preview could not be made. Please try again.",
+        )
+    media_type = "image/png" if result.startswith(b"\x89PNG") else "image/jpeg"
+    return Response(content=result, media_type=media_type)
 
 # Registered last so it never shadows /health or the API routes.
 if os.path.exists(FRONTEND_DIR):
