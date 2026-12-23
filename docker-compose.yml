@@ -10,6 +10,8 @@ services:
     environment:
       # Only requests that actually arrive through nginx should trust X-Forwarded-For.
       HAIRSENSE_TRUST_PROXY: "1"
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      HAIRSENSE_TRYON_DAILY_LIMIT: ${HAIRSENSE_TRYON_DAILY_LIMIT:-50}
       HAIRSENSE_ALLOWED_ORIGINS: ${HAIRSENSE_ALLOWED_ORIGINS:-https://example.com}
       HAIRSENSE_RATE_LIMIT_MAX: ${HAIRSENSE_RATE_LIMIT_MAX:-30}
       HAIRSENSE_RATE_LIMIT_WINDOW: ${HAIRSENSE_RATE_LIMIT_WINDOW:-60}

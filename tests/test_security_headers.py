@@ -35,6 +35,13 @@ class TestSecurityHeaders(unittest.TestCase):
         for body in inline:
             digest = base64.b64encode(hashlib.sha256(body.encode()).digest()).decode()
             self.assertIn(f"'sha256-{digest}'", policy)
+            nginx = Path(app_module.FRONTEND_DIR).parent / "deploy" / "nginx.conf"
+            self.assertIn(f"'sha256-{digest}'", nginx.read_text(encoding="utf-8"))
+
+    def test_camera_is_allowed_for_this_origin_only(self):
+        policy = self.client.get("/app").headers["Permissions-Policy"]
+        self.assertIn("camera=(self)", policy)
+        self.assertIn("microphone=()", policy)
 
     def test_api_responses_disable_caching(self):
         for path in ("/health", "/api/styles"):

@@ -30,6 +30,11 @@ services:
           type: keyvalue
           name: hairsense-redis
           property: connectionString
+      # Haircut previews. Enter the key in the Render dashboard; without it the button stays hidden.
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: HAIRSENSE_TRYON_DAILY_LIMIT
+        value: "50"
 
   - type: keyvalue
     name: hairsense-redis

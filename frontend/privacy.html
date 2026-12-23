@@ -39,10 +39,12 @@
     <ul>
       <li>Large photos are resized in your browser before upload, so the server receives a smaller copy with enough resolution for landmark detection.</li>
       <li>The photo you upload is sent to this app's server and processed for that request. Large uploads may briefly use a temporary file, but the app keeps no photo library or database of uploads. The request data is discarded after the response.</li>
+      <li>If you use the camera scan, your browser sends a still frame to the server every few seconds until one passes the photo check or you close the camera. Video is never sent, and each frame is discarded after its response.</li>
       <li>The app has no user accounts and sets no tracking cookies.</li>
       <li>Operational logs may include timestamps, status and latency. They never include photo bytes or full landmark coordinates.</li>
       <li>Face-shape estimates are exploratory, not validated biometric measurements. Do not use them for medical, identity or security decisions.</li>
-      <li>If the operator turns on optional AI explanations, only the face-shape label, hair texture, upkeep answer, style name and description, and match percentage are sent to the configured provider. Photos and landmarks are never sent.</li>
+      <li>If the operator turns on optional AI explanations, only the face-shape label, hair texture, upkeep answer, style name and description, and match percentage are sent to the configured provider. That explanation request never includes photos or landmarks.</li>
+      <li>If you ask for a haircut preview and agree, your photo is resized, stripped of hidden data such as location, and sent to Google's Gemini service. Google handles it under its own terms. HairSense does not store the photo or the preview.</li>
       <li>Your hosting provider may keep standard server access logs. Ask the operator about how long they are kept.</li>
     </ul>
     <p><a class="link" href="index.html">Back to HairSense</a></p>

@@ -50,20 +50,20 @@
           <p class="start-lead">One front-facing photo and two questions about your hair. HairSense ranks 30 cuts and writes a sheet to hand your barber.</p>
 
           <ol class="start-steps">
-            <li><span class="step-no">1</span><span><strong>Photo</strong>478 points measured on your face</span></li>
+            <li><span class="step-no">1</span><span><strong>Photo or scan</strong>478 points measured on your face</span></li>
             <li><span class="step-no">2</span><span><strong>Two questions</strong>Hair texture and styling time</span></li>
             <li><span class="step-no">3</span><span><strong>Barber sheet</strong>Guard sizes, length on top, finish</span></li>
           </ol>
 
           <div class="start-actions">
             <button id="cta-start" class="btn btn-primary btn-large">
-              <span>Upload a photo</span>
+              <span>Add your photo</span>
               <svg class="icon" aria-hidden="true"><use href="#i-right"/></svg>
             </button>
           </div>
           <p class="fine-print">
             <svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"/></svg>
-            <span>Your photo is used for one request and then discarded. <button type="button" id="btn-privacy-note" class="link-button">Read the privacy details</button></span>
+            <span>HairSense does not store your photo. <button type="button" id="btn-privacy-note" class="link-button">Read the privacy details</button></span>
           </p>
           <p class="fine-print">Face-shape results are estimates from a prototype model, not validated biometric measurements.</p>
         </div>
@@ -74,7 +74,7 @@
         <div class="screen-header">
           <button id="btn-back-landing" class="back-btn"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg>Back</button>
           <span class="step-indicator">Step 1 of 3</span>
-          <h2>Upload a front-facing photo</h2>
+          <h2>Upload or scan your face</h2>
           <p>Even light, eye level, one face in the frame</p>
         </div>
 
@@ -95,10 +95,27 @@
             </div>
           </div>
 
-          <div class="action-row">
+          <div id="camera-panel" class="camera-panel hidden">
+            <div class="camera-frame">
+              <video id="camera-video" autoplay muted playsinline aria-label="Camera preview"></video>
+              <span class="camera-guide" aria-hidden="true"></span>
+            </div>
+            <p id="camera-status" class="camera-status" role="status">Starting the camera</p>
+            <p class="camera-note">While scanning, a frame is sent to the server every few seconds, checked and discarded</p>
+            <div class="camera-actions">
+              <button id="btn-camera-retry" class="btn btn-primary hidden">Scan again</button>
+              <button id="btn-camera-stop" class="btn btn-secondary">Close camera</button>
+            </div>
+          </div>
+
+          <div id="upload-actions" class="action-row">
             <button id="btn-upload" class="btn btn-primary btn-large" disabled>
               <span>Check the photo</span>
               <svg class="icon" aria-hidden="true"><use href="#i-right"/></svg>
+            </button>
+            <button id="btn-camera-start" class="btn btn-secondary btn-large hidden">
+              <svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg>
+              <span>Scan with camera</span>
             </button>
           </div>
         </div>
@@ -232,6 +249,22 @@
             </div>
           </div>
 
+          <div id="preview-box" class="preview-box hidden">
+            <button id="btn-preview" class="btn btn-secondary">Preview this cut on me</button>
+            <div id="preview-consent" class="preview-consent hidden">
+              <p>Your photo will be sent to Google's Gemini service to draw this cut on it. Google handles it under its own terms. Nothing is sent until you agree.</p>
+              <div class="preview-actions">
+                <button id="btn-preview-agree" class="btn btn-primary">Send photo and preview</button>
+                <button id="btn-preview-cancel" class="btn btn-secondary">Not now</button>
+              </div>
+            </div>
+            <p id="preview-status" class="preview-status" role="status"></p>
+            <figure id="preview-figure" class="preview-figure hidden">
+              <img id="preview-image" alt="">
+              <figcaption>AI-made preview. A real haircut will look different.</figcaption>
+            </figure>
+          </div>
+
           <div class="explanation-box">
             <h3 class="explanation-headline" id="detail-explanation-headline">Why the French Crop suits you</h3>
             <p id="detail-explanation-body" class="explanation-body">Loading the explanation…</p>
@@ -324,10 +357,12 @@
       <ul class="privacy-list">
         <li>Large photos are resized in your browser before upload, so the server receives a smaller copy with enough resolution for landmark detection.</li>
         <li>The photo you upload is sent to this app's server and processed for that request. Large uploads may briefly use a temporary file, but the app does not keep a photo library or database of uploads. The request data is discarded after the response.</li>
+        <li>If you use the camera scan, your browser sends a still frame to the server every few seconds until one passes the photo check or you close the camera. Video is never sent, and each frame is discarded after its response.</li>
         <li>The app has no user accounts and does not set tracking cookies.</li>
         <li>Operational logs may include timestamps, status, and latency. They do not include photo bytes or full landmark coordinates.</li>
         <li>Face-shape estimates are exploratory, not validated biometric measurements. Do not use them for medical, identity, or security decisions.</li>
-        <li>If the operator enables optional AI explanations, only the face-shape label, hair texture, maintenance preference, style name/description, and match percentage are sent to the configured provider. Photos and landmarks are never sent.</li>
+        <li>If the operator enables optional AI explanations, only the face-shape label, hair texture, maintenance preference, style name/description, and match percentage are sent to the configured provider. That explanation request never includes photos or landmarks.</li>
+        <li>If you ask for a haircut preview and agree, your photo is resized, stripped of hidden data such as location, and sent to Google's Gemini service. Google handles it under its own terms. HairSense does not store the photo or the preview.</li>
         <li>Your hosting provider may keep standard server access logs. Contact the operator for retention details.</li>
       </ul>
       <button type="button" id="btn-privacy-close" class="btn btn-primary">Close</button>

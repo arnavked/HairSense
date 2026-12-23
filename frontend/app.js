@@ -16,6 +16,9 @@
     },
     recommendations: [],
     selectedStyle: null,
+    photo: null, // the photo or scan frame that passed the check
+    previewAllowed: false, // the visitor agreed to send it to Google
+    previews: {}, // style id -> object URL, so a cut is only paid for once
   };
 
   // DOM Elements
@@ -126,6 +129,9 @@
         screens[key].classList.remove('active');
       }
     });
+
+    // The camera never stays on once the upload screen is left.
+    if (screenKey !== 'upload') stopCamera();
 
     window.scrollTo({
       top: 0,
@@ -388,11 +394,234 @@
 
       // Quality passed -> Save analysis and proceed to questions (FE-004)
       state.analysisResult = data;
+      usePhoto(state.selectedFile);
       showScreen('questions');
     } catch (err) {
       hideLoading();
       showError('Unable to connect to the backend server. Please check your connection.');
     }
+  });
+
+  // --- Haircut preview: the photo goes to Google only after the visitor agrees ---
+  const preview = {
+    box: document.getElementById('preview-box'),
+    start: document.getElementById('btn-preview'),
+    consent: document.getElementById('preview-consent'),
+    agree: document.getElementById('btn-preview-agree'),
+    cancel: document.getElementById('btn-preview-cancel'),
+    status: document.getElementById('preview-status'),
+    figure: document.getElementById('preview-figure'),
+    image: document.getElementById('preview-image'),
+    pending: new Set(), // style ids being made, so a second click cannot pay twice
+  };
+
+  fetch('/health')
+    .then((res) => res.json())
+    .then((data) => preview.box.classList.toggle('hidden', !data.preview_available))
+    .catch(() => {});
+
+  function usePhoto(photo) {
+    Object.values(state.previews).forEach((url) => URL.revokeObjectURL(url));
+    state.previews = {};
+    state.photo = photo;
+  }
+
+  function resetPreview() {
+    const style = state.selectedStyle;
+    const url = state.previews[style.style_id];
+    const busy = preview.pending.has(style.style_id);
+    preview.consent.classList.add('hidden');
+    preview.status.textContent = busy ? 'Making the preview. This can take up to a minute.' : '';
+    preview.figure.classList.toggle('hidden', !url);
+    preview.start.classList.toggle('hidden', Boolean(url) || busy);
+    if (url) {
+      preview.image.src = url;
+      preview.image.alt = `AI preview of the ${style.style_name} on your photo`;
+    }
+  }
+
+  async function requestPreview() {
+    const photo = state.photo;
+    const id = state.selectedStyle && state.selectedStyle.style_id;
+    if (!photo || !id || preview.pending.has(id)) return;
+
+    preview.pending.add(id);
+    resetPreview();
+
+    const formData = new FormData();
+    formData.append('file', photo, 'photo.jpg');
+    formData.append('style_id', id);
+    formData.append('consent', 'true');
+
+    let problem = '';
+    try {
+      const response = await fetch('/api/preview', { method: 'POST', body: formData });
+      if (response.ok) {
+        const blob = await response.blob();
+        if (photo === state.photo) state.previews[id] = URL.createObjectURL(blob);
+      } else {
+        const data = await response.json().catch(() => ({}));
+        problem = data.detail || 'The preview could not be made.';
+      }
+    } catch (err) {
+      problem = 'Unable to reach the server. Please try again.';
+    }
+    preview.pending.delete(id);
+
+    // The visitor may have opened another cut while waiting.
+    if (state.selectedStyle && state.selectedStyle.style_id === id) {
+      resetPreview();
+      preview.status.textContent = problem;
+    }
+  }
+
+  preview.start.addEventListener('click', () => {
+    if (state.previewAllowed) {
+      requestPreview();
+      return;
+    }
+    preview.start.classList.add('hidden');
+    preview.consent.classList.remove('hidden');
+    preview.agree.focus();
+  });
+
+  preview.agree.addEventListener('click', () => {
+    state.previewAllowed = true;
+    requestPreview();
+  });
+
+  preview.cancel.addEventListener('click', () => {
+    resetPreview();
+    preview.start.focus();
+  });
+
+  // --- Camera scan: send still frames to the same quality check until one passes ---
+  const SCAN_INTERVAL_MS = 2500; // 24 a minute at most, under the API limit of 30
+  const SCAN_MAX_FRAMES = 10;
+  const camera = {
+    panel: document.getElementById('camera-panel'),
+    video: document.getElementById('camera-video'),
+    status: document.getElementById('camera-status'),
+    start: document.getElementById('btn-camera-start'),
+    stop: document.getElementById('btn-camera-stop'),
+    retry: document.getElementById('btn-camera-retry'),
+    uploadActions: document.getElementById('upload-actions'),
+    stream: null,
+    session: 0, // bumped on every stop so late responses are ignored
+  };
+
+  function setCameraStatus(text) {
+    if (camera.status.textContent !== text) camera.status.textContent = text;
+  }
+
+  function stopCamera() {
+    camera.session += 1;
+    if (camera.stream) camera.stream.getTracks().forEach((track) => track.stop());
+    camera.stream = null;
+    camera.video.srcObject = null;
+    camera.panel.classList.add('hidden');
+    elements.dropzone.classList.remove('hidden');
+    camera.uploadActions.classList.remove('hidden');
+  }
+
+  async function startCamera() {
+    hideError();
+    stopCamera();
+    const session = camera.session;
+    elements.dropzone.classList.add('hidden');
+    camera.uploadActions.classList.add('hidden');
+    camera.retry.classList.add('hidden');
+    camera.panel.classList.remove('hidden');
+    setCameraStatus('Allow camera access to start');
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } },
+        audio: false,
+      });
+      if (session !== camera.session) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      camera.stream = stream;
+      camera.video.srcObject = stream;
+      await camera.video.play();
+    } catch (err) {
+      if (session !== camera.session) return;
+      stopCamera();
+      showError(
+        err && err.name === 'NotAllowedError'
+          ? 'Camera access was blocked. Allow it in your browser, or upload a photo instead.'
+          : 'No camera could be started. You can upload a photo instead.'
+      );
+      return;
+    }
+    scanFrames(session);
+  }
+
+  function grabFrame() {
+    const { videoWidth, videoHeight } = camera.video;
+    if (!videoWidth || !videoHeight) return Promise.resolve(null);
+    const scale = Math.min(1, 1280 / Math.max(videoWidth, videoHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(videoWidth * scale);
+    canvas.height = Math.round(videoHeight * scale);
+    canvas.getContext('2d').drawImage(camera.video, 0, 0, canvas.width, canvas.height);
+    return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+  }
+
+  async function scanFrames(session) {
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    setCameraStatus('Hold still and look straight at the camera');
+
+    for (let frame = 0; frame < SCAN_MAX_FRAMES; frame += 1) {
+      await wait(SCAN_INTERVAL_MS);
+      if (session !== camera.session) return;
+      const blob = await grabFrame();
+      if (!blob) continue;
+
+      const formData = new FormData();
+      formData.append('file', blob, 'scan.jpg');
+      try {
+        const response = await fetch('/api/analyze-photo', { method: 'POST', body: formData });
+        const data = await response.json();
+        if (session !== camera.session) return;
+        if (!response.ok) {
+          stopCamera();
+          showError(data.detail || 'The scan could not be checked.');
+          return;
+        }
+        if (data.passed) {
+          state.analysisResult = data;
+          usePhoto(blob);
+          showScreen('questions');
+          return;
+        }
+        setCameraStatus(data.primary_error || 'Adjust your position and hold still');
+      } catch (err) {
+        if (session !== camera.session) return;
+        stopCamera();
+        showError('Unable to connect to the backend server. Please check your connection.');
+        return;
+      }
+    }
+
+    // Give up and release the camera rather than keep sending frames.
+    camera.stream.getTracks().forEach((track) => track.stop());
+    camera.stream = null;
+    setCameraStatus(`Scan paused. ${camera.status.textContent}`);
+    camera.retry.classList.remove('hidden');
+  }
+
+  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    camera.start.classList.remove('hidden');
+  }
+  camera.start.addEventListener('click', startCamera);
+  camera.retry.addEventListener('click', startCamera);
+  camera.stop.addEventListener('click', stopCamera);
+  window.addEventListener('pagehide', stopCamera);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && !camera.panel.classList.contains('hidden')) stopCamera();
   });
 
   // --- FE-003: Quality Failure Screen ---
@@ -515,6 +744,7 @@
     elements.detailStyleName.textContent = item.style_name;
     elements.detailStyleDesc.textContent = item.description;
     elements.detailScorePct.textContent = `${item.compatibility_percentage}%`;
+    resetPreview();
 
     // Factor Breakdown Bars
     const bd = item.score_breakdown || {
