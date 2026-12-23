@@ -39,6 +39,7 @@
     <ul>
       <li>Large photos are resized in your browser before upload, so the server receives a smaller copy with enough resolution for landmark detection.</li>
       <li>The photo you upload is sent to this app's server and processed for that request. Large uploads may briefly use a temporary file, but the app keeps no photo library or database of uploads. The request data is discarded after the response.</li>
+      <li>If you use the camera scan, your browser sends a still frame to the server every few seconds until one passes the photo check or you close the camera. Video is never sent, and each frame is discarded after its response.</li>
       <li>The app has no user accounts and sets no tracking cookies.</li>
       <li>Operational logs may include timestamps, status and latency. They never include photo bytes or full landmark coordinates.</li>
       <li>Face-shape estimates are exploratory, not validated biometric measurements. Do not use them for medical, identity or security decisions.</li>

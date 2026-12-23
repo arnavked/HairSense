@@ -50,14 +50,14 @@
           <p class="start-lead">One front-facing photo and two questions about your hair. HairSense ranks 30 cuts and writes a sheet to hand your barber.</p>
 
           <ol class="start-steps">
-            <li><span class="step-no">1</span><span><strong>Photo</strong>478 points measured on your face</span></li>
+            <li><span class="step-no">1</span><span><strong>Photo or scan</strong>478 points measured on your face</span></li>
             <li><span class="step-no">2</span><span><strong>Two questions</strong>Hair texture and styling time</span></li>
             <li><span class="step-no">3</span><span><strong>Barber sheet</strong>Guard sizes, length on top, finish</span></li>
           </ol>
 
           <div class="start-actions">
             <button id="cta-start" class="btn btn-primary btn-large">
-              <span>Upload a photo</span>
+              <span>Add your photo</span>
               <svg class="icon" aria-hidden="true"><use href="#i-right"/></svg>
             </button>
           </div>
@@ -74,7 +74,7 @@
         <div class="screen-header">
           <button id="btn-back-landing" class="back-btn"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg>Back</button>
           <span class="step-indicator">Step 1 of 3</span>
-          <h2>Upload a front-facing photo</h2>
+          <h2>Upload or scan your face</h2>
           <p>Even light, eye level, one face in the frame</p>
         </div>
 
@@ -95,10 +95,27 @@
             </div>
           </div>
 
-          <div class="action-row">
+          <div id="camera-panel" class="camera-panel hidden">
+            <div class="camera-frame">
+              <video id="camera-video" autoplay muted playsinline aria-label="Camera preview"></video>
+              <span class="camera-guide" aria-hidden="true"></span>
+            </div>
+            <p id="camera-status" class="camera-status" role="status">Starting the camera</p>
+            <p class="camera-note">While scanning, a frame is sent to the server every few seconds, checked and discarded</p>
+            <div class="camera-actions">
+              <button id="btn-camera-retry" class="btn btn-primary hidden">Scan again</button>
+              <button id="btn-camera-stop" class="btn btn-secondary">Close camera</button>
+            </div>
+          </div>
+
+          <div id="upload-actions" class="action-row">
             <button id="btn-upload" class="btn btn-primary btn-large" disabled>
               <span>Check the photo</span>
               <svg class="icon" aria-hidden="true"><use href="#i-right"/></svg>
+            </button>
+            <button id="btn-camera-start" class="btn btn-secondary btn-large hidden">
+              <svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg>
+              <span>Scan with camera</span>
             </button>
           </div>
         </div>
@@ -324,6 +341,7 @@
       <ul class="privacy-list">
         <li>Large photos are resized in your browser before upload, so the server receives a smaller copy with enough resolution for landmark detection.</li>
         <li>The photo you upload is sent to this app's server and processed for that request. Large uploads may briefly use a temporary file, but the app does not keep a photo library or database of uploads. The request data is discarded after the response.</li>
+        <li>If you use the camera scan, your browser sends a still frame to the server every few seconds until one passes the photo check or you close the camera. Video is never sent, and each frame is discarded after its response.</li>
         <li>The app has no user accounts and does not set tracking cookies.</li>
         <li>Operational logs may include timestamps, status, and latency. They do not include photo bytes or full landmark coordinates.</li>
         <li>Face-shape estimates are exploratory, not validated biometric measurements. Do not use them for medical, identity, or security decisions.</li>
