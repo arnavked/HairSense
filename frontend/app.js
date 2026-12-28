@@ -18,6 +18,7 @@
     selectedStyle: null,
     photo: null, // the photo or scan frame that passed the check
     previewAllowed: false, // the visitor agreed to send it to Google
+    previewDeclined: false, // said "Not now", so tapping cuts stops asking
     photoUrl: null,
     look: null, // preview URL on the stage, null for the original photo
     previews: {}, // style id -> object URL, so a cut is only paid for once
@@ -419,7 +420,11 @@
 
   fetch('/health')
     .then((res) => res.json())
-    .then((data) => preview.box.classList.toggle('hidden', !data.preview_available))
+    .then((data) => {
+      preview.available = Boolean(data.preview_available);
+      preview.box.classList.toggle('hidden', !preview.available);
+      document.getElementById('preview-off').classList.toggle('hidden', preview.available);
+    })
     .catch(() => {});
 
   function usePhoto(photo) {
@@ -603,7 +608,7 @@
     }
   }
 
-  preview.start.addEventListener('click', () => {
+  function startPreview() {
     if (state.previewAllowed) {
       requestPreview();
       return;
@@ -611,7 +616,18 @@
     preview.start.classList.add('hidden');
     preview.consent.classList.remove('hidden');
     preview.agree.focus();
-  });
+  }
+
+  preview.start.addEventListener('click', startPreview);
+
+  // Tapping a cut tries it on. One at a time, because every preview is paid for;
+  // while one is being made, other cuts keep their button.
+  function tryTappedCut() {
+    const id = state.selectedStyle.style_id;
+    if (!preview.available || state.previews[id] || preview.pending.size) return;
+    if (state.previewDeclined && !state.previewAllowed) return;
+    startPreview();
+  }
 
   preview.agree.addEventListener('click', () => {
     state.previewAllowed = true;
@@ -619,6 +635,7 @@
   });
 
   preview.cancel.addEventListener('click', () => {
+    state.previewDeclined = true;
     resetPreview();
     preview.start.focus();
   });
@@ -859,6 +876,7 @@
       tile.addEventListener('click', () => {
         selectCut(item);
         announce(`${item.style_name}, ${item.compatibility_percentage}% fit`);
+        tryTappedCut();
       });
       elements.recommendationsContainer.appendChild(tile);
       addTileLook(item.style_id);

@@ -246,6 +246,8 @@
           <button id="btn-refine-inputs" class="btn btn-secondary btn-sm">Change answers</button>
         </div>
 
+        <p id="preview-off" class="preview-off hidden">Haircut previews are switched off on this site right now, so the photo will not change. Scores and barber sheets still work.</p>
+
         <div class="studio">
           <div class="stage" id="studio-stage">
             <img id="studio-photo" alt="Your photo">
@@ -266,7 +268,7 @@
               <button id="btn-preview" class="btn btn-primary btn-large">Try this cut on my photo</button>
               <div id="preview-consent" class="preview-consent hidden">
                 <p>Your photo will be sent to Google's Gemini service to draw this cut on it. Google handles it under its own terms. Nothing is sent until you agree.</p>
-                <p>After that, each cut you try sends the photo again.</p>
+                <p>After that, each new cut you tap sends the photo again.</p>
                 <div class="preview-actions">
                   <button id="btn-preview-agree" class="btn btn-primary">Send photo and preview</button>
                   <button id="btn-preview-cancel" class="btn btn-secondary">Not now</button>
