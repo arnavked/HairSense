@@ -63,6 +63,24 @@ class TestBackendAPI(unittest.TestCase):
             data["face_shape"],
         )
 
+        # The page draws these on the photo, so they must match the measurements.
+        face_map = data["face_map"]
+        self.assertEqual(len(face_map["outline"]), 36)
+        self.assertEqual(
+            set(face_map["lines"]), {"length", "forehead", "cheekbones", "jaw"}
+        )
+        height, width = cv2.imread(self.sample_image_path).shape[:2]
+
+        def pixels(name):
+            (x1, y1), (x2, y2) = face_map["lines"][name]
+            return (((x1 - x2) * width) ** 2 + ((y1 - y2) * height) ** 2) ** 0.5
+
+        self.assertAlmostEqual(
+            pixels("length") / pixels("cheekbones"),
+            data["measurements"]["aspect_ratio"],
+            places=2,
+        )
+
     def test_be001_reject_invalid_mimetype(self):
         resp = self.client.post(
             "/api/analyze-photo",
@@ -101,6 +119,7 @@ class TestBackendAPI(unittest.TestCase):
         self.assertEqual(len(recs), 5)
         self.assertEqual(recs[0]["rank"], 1)
         self.assertTrue(all(r["barber_sheet"] for r in recs))
+        self.assertTrue(all(r["hair_length"] in {"short", "medium", "long"} for r in recs))
         self.assertEqual(
             set(recs[0]["score_breakdown"]),
             {

@@ -23,6 +23,7 @@ from vision.landmark_groups import (
     CHIN,
     CHEEKBONE_LEFT,
     CHEEKBONE_RIGHT,
+    FACE_OVAL,
     FOREHEAD_CENTER,
 )
 from vision.schemas import FaceResult, Landmark
@@ -167,6 +168,28 @@ def extract_face_shape_features(
         "jaw_to_forehead_ratio": float(jaw_to_forehead),
         "chin_angle_deg": float(chin_angle),
         "cheek_prominence": float(cheek_prominence),
+    }
+
+
+def extract_face_map(face: FaceResult) -> dict:
+    """
+    The face outline and the measured lines, as normalized [x, y] points.
+
+    These are the same points the ratios above are computed from, so a drawing
+    made with them shows what was really measured.
+    """
+    def point(index: int) -> list[float]:
+        landmark = face.landmarks[index]
+        return [round(landmark.x, 4), round(landmark.y, 4)]
+
+    return {
+        "outline": [point(index) for index in FACE_OVAL],
+        "lines": {
+            "length": [point(FOREHEAD_CENTER), point(CHIN)],
+            "forehead": [point(FOREHEAD_LEFT), point(FOREHEAD_RIGHT)],
+            "cheekbones": [point(CHEEKBONE_LEFT), point(CHEEKBONE_RIGHT)],
+            "jaw": [point(JAW_LEFT_ANGLE), point(JAW_RIGHT_ANGLE)],
+        },
     }
 
 

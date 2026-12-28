@@ -44,6 +44,7 @@ from recommendation.engine import (
     extract_recommendation_features,
     load_catalog,
 )
+from vision.face_features import extract_face_map, extract_face_shape_features
 from vision.face_classifier import FaceShapeClassifier
 from vision.face_landmarks import FaceLandmarkExtractor
 from vision.quality import QualityChecker
@@ -315,12 +316,21 @@ class QualityIssueModel(BaseModel):
     severity: str
 
 
+class FaceMapModel(BaseModel):
+    """Normalized [x, y] points, returned only to the visitor who sent the photo."""
+
+    outline: list[list[float]]
+    lines: dict[str, list[list[float]]]
+
+
 class PhotoAnalysisResponse(BaseModel):
     passed: bool
     primary_error: Optional[str] = None
     face_shape: Optional[str] = None
     confidence: Optional[float] = None
     probabilities: Optional[dict[str, float]] = None
+    face_map: Optional[FaceMapModel] = None
+    measurements: Optional[dict[str, float]] = None
     metrics: dict[str, float] = Field(default_factory=dict)
     issues: list[QualityIssueModel] = Field(default_factory=list)
 
@@ -533,6 +543,8 @@ def analyze_photo(file: UploadFile = File(...)):
         face_shape=classification.shape,
         confidence=classification.confidence,
         probabilities=classification.probabilities,
+        face_map=extract_face_map(face),
+        measurements=extract_face_shape_features(face),
         metrics=quality_result.metrics,
         issues=issues_out,
     )
@@ -561,6 +573,7 @@ def recommend_hairstyles(req: RecommendRequest):
             "style_id": item.style.id,
             "style_name": item.style.name,
             "description": item.style.description,
+            "hair_length": item.style.hair_length,
             "compatibility_score": item.compatibility_score,
             "compatibility_percentage": item.compatibility_percentage,
             "score_breakdown": {

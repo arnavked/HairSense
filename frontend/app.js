@@ -18,6 +18,8 @@
     selectedStyle: null,
     photo: null, // the photo or scan frame that passed the check
     previewAllowed: false, // the visitor agreed to send it to Google
+    photoUrl: null,
+    look: null, // preview URL on the stage, null for the original photo
     previews: {}, // style id -> object URL, so a cut is only paid for once
   };
 
@@ -26,6 +28,7 @@
     landing: document.getElementById('screen-landing'),
     upload: document.getElementById('screen-upload'),
     qualityFailed: document.getElementById('screen-quality-failed'),
+    reveal: document.getElementById('screen-reveal'),
     questions: document.getElementById('screen-questions'),
     results: document.getElementById('screen-results'),
     detail: document.getElementById('screen-detail'),
@@ -392,10 +395,10 @@
         return;
       }
 
-      // Quality passed -> Save analysis and proceed to questions (FE-004)
+      // Quality passed -> Save analysis and show the measured face
       state.analysisResult = data;
       usePhoto(state.selectedFile);
-      showScreen('questions');
+      openReveal();
     } catch (err) {
       hideLoading();
       showError('Unable to connect to the backend server. Please check your connection.');
@@ -410,8 +413,7 @@
     agree: document.getElementById('btn-preview-agree'),
     cancel: document.getElementById('btn-preview-cancel'),
     status: document.getElementById('preview-status'),
-    figure: document.getElementById('preview-figure'),
-    image: document.getElementById('preview-image'),
+    note: document.getElementById('preview-note'),
     pending: new Set(), // style ids being made, so a second click cannot pay twice
   };
 
@@ -424,6 +426,9 @@
     Object.values(state.previews).forEach((url) => URL.revokeObjectURL(url));
     state.previews = {};
     state.photo = photo;
+    if (state.photoUrl) URL.revokeObjectURL(state.photoUrl);
+    state.photoUrl = URL.createObjectURL(photo);
+    state.look = null;
   }
 
   function resetPreview() {
@@ -432,13 +437,133 @@
     const busy = preview.pending.has(style.style_id);
     preview.consent.classList.add('hidden');
     preview.status.textContent = busy ? 'Making the preview. This can take up to a minute.' : '';
-    preview.figure.classList.toggle('hidden', !url);
+    preview.note.classList.toggle('hidden', !url);
     preview.start.classList.toggle('hidden', Boolean(url) || busy);
-    if (url) {
-      preview.image.src = url;
-      preview.image.alt = `AI preview of the ${style.style_name} on your photo`;
-    }
+    studio.wipe.classList.toggle('is-busy', busy);
+    showLook(url || null, style.style_name);
   }
+
+  // --- Face reveal: draw what was measured on the visitor's own photo ---
+  const reveal = {
+    stage: document.getElementById('reveal-stage'),
+    photo: document.getElementById('reveal-photo'),
+    map: document.getElementById('reveal-map'),
+    next: document.getElementById('btn-reveal-next'),
+    retake: document.getElementById('btn-reveal-retake'),
+  };
+
+  function capitalize(text) {
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
+  // Closed smooth curve through the midpoints of the outline points.
+  function outlinePath(points) {
+    const mid = (a, b) => `${(a[0] + b[0]) / 2} ${(a[1] + b[1]) / 2}`;
+    const last = points[points.length - 1];
+    const curves = points.map(
+      (point, i) => `Q ${point[0]} ${point[1]} ${mid(point, points[(i + 1) % points.length])}`
+    );
+    return `M ${mid(last, points[0])} ${curves.join(' ')} Z`;
+  }
+
+  function drawFaceMap(faceMap) {
+    reveal.map.replaceChildren();
+    if (!faceMap) return;
+    const width = reveal.photo.naturalWidth;
+    const height = reveal.photo.naturalHeight;
+    const scale = ([x, y]) => [x * width, y * height];
+    reveal.map.setAttribute('viewBox', `0 0 ${width} ${height}`);
+
+    const add = (d, className, delay) => {
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', d);
+      path.setAttribute('pathLength', '1');
+      path.setAttribute('class', className);
+      path.style.animationDelay = `${delay}ms`;
+      reveal.map.appendChild(path);
+    };
+    ['length', 'forehead', 'cheekbones', 'jaw'].forEach((name, i) => {
+      const [from, to] = faceMap.lines[name].map(scale);
+      add(`M ${from[0]} ${from[1]} L ${to[0]} ${to[1]}`, 'map-line', 200 + i * 200);
+    });
+    add(outlinePath(faceMap.outline.map(scale)), 'map-outline', 1100);
+  }
+
+  function openReveal() {
+    const result = state.analysisResult;
+    const shape = capitalize(result.face_shape);
+    elements.detectedShapeName.textContent = shape;
+    document.getElementById('studio-shape').textContent = shape;
+    elements.detectedShapeConfidence.textContent = `${Math.round(result.confidence * 100)}% classifier confidence`;
+
+    const measures = result.measurements || {};
+    [
+      ['measure-length', measures.aspect_ratio],
+      ['measure-forehead', measures.forehead_to_cheek_ratio],
+      ['measure-jaw', measures.jaw_to_cheek_ratio],
+    ].forEach(([id, ratio]) => {
+      document.getElementById(id).textContent = ratio ? `${ratio.toFixed(2)}×` : 'n/a';
+    });
+
+    reveal.photo.onload = () => {
+      const ratio = reveal.photo.naturalWidth / reveal.photo.naturalHeight;
+      reveal.stage.style.setProperty('--ratio', ratio);
+      studio.stage.style.setProperty('--ratio', ratio);
+      drawFaceMap(result.face_map);
+    };
+    reveal.map.replaceChildren();
+    reveal.photo.src = state.photoUrl;
+    showScreen('reveal');
+  }
+
+  reveal.next.addEventListener('click', () => showScreen('questions'));
+  reveal.retake.addEventListener('click', () => {
+    elements.btnRetryUpload.click();
+  });
+
+  // --- Studio stage: the photo, with the chosen cut wiped over it ---
+  const studio = {
+    stage: document.getElementById('studio-stage'),
+    photo: document.getElementById('studio-photo'),
+    look: document.getElementById('studio-look'),
+    wipe: document.getElementById('studio-wipe'),
+    original: document.getElementById('btn-original'),
+    rank: document.getElementById('studio-rank'),
+    name: document.getElementById('studio-name'),
+    fit: document.getElementById('studio-fit'),
+    desc: document.getElementById('studio-desc'),
+    filters: document.getElementById('strip-filters'),
+  };
+
+  function setOriginalShown(shown) {
+    studio.look.classList.toggle('hidden', shown || !state.look);
+    studio.original.setAttribute('aria-pressed', String(shown));
+    studio.original.textContent = shown ? 'Show the cut' : 'Show original';
+  }
+
+  function showLook(url, name) {
+    const changed = url !== state.look;
+    state.look = url;
+    studio.photo.src = state.photoUrl;
+    studio.original.classList.toggle('hidden', !url);
+    if (url) {
+      studio.look.alt = `AI preview of the ${name} on your photo`;
+      if (changed) {
+        studio.look.src = url;
+        [studio.look, studio.wipe].forEach((node) => {
+          node.classList.remove('is-wiping');
+          void node.offsetWidth; // restart the animation
+          node.classList.add('is-wiping');
+        });
+      }
+    }
+    setOriginalShown(false);
+  }
+
+  studio.original.addEventListener('click', () => {
+    setOriginalShown(studio.original.getAttribute('aria-pressed') !== 'true');
+  });
+  studio.wipe.addEventListener('animationend', () => studio.wipe.classList.remove('is-wiping'));
 
   async function requestPreview() {
     const photo = state.photo;
@@ -458,7 +583,10 @@
       const response = await fetch('/api/preview', { method: 'POST', body: formData });
       if (response.ok) {
         const blob = await response.blob();
-        if (photo === state.photo) state.previews[id] = URL.createObjectURL(blob);
+        if (photo === state.photo) {
+          state.previews[id] = URL.createObjectURL(blob);
+          addTileLook(id);
+        }
       } else {
         const data = await response.json().catch(() => ({}));
         problem = data.detail || 'The preview could not be made.';
@@ -594,7 +722,7 @@
         if (data.passed) {
           state.analysisResult = data;
           usePhoto(blob);
-          showScreen('questions');
+          openReveal();
           return;
         }
         setCameraStatus(data.primary_error || 'Adjust your position and hold still');
@@ -656,7 +784,7 @@
         probabilities: state.analysisResult.probabilities,
         hair_texture: state.preferences.hair_texture,
         maintenance_preference: state.preferences.maintenance_preference,
-        top_n: 8,
+        top_n: 30,
       };
 
       const res = await fetch('/api/recommend', {
@@ -683,53 +811,73 @@
   });
 
   // --- FE-005: Results Dashboard ---
-  function renderResultsDashboard() {
-    const shape = state.analysisResult.face_shape || 'Oval';
-    const confPct = Math.round((state.analysisResult.confidence || 0.9) * 100);
-
-    elements.detectedShapeName.textContent = shape.charAt(0).toUpperCase() + shape.slice(1);
-    elements.detectedShapeConfidence.textContent = `${confPct}% classifier confidence`;
-
-    elements.recommendationsContainer.innerHTML = '';
-
-    state.recommendations.forEach((item) => {
-      const card = document.createElement('div');
-      card.className = 'rec-row';
-      card.setAttribute('role', 'button');
-      card.setAttribute('tabindex', '0');
-      card.setAttribute(
-        'aria-label',
-        `View details for ${item.style_name}, ${item.compatibility_percentage}% match`
-      );
-
-      const pct = Number(item.compatibility_percentage) || 0;
-      card.innerHTML = `
-        <span class="rec-rank">${Number(item.rank) || ''}</span>
-        <span class="rec-body">
-          <span class="rec-title">${escapeHtml(item.style_name)}</span>
-          <span class="rec-desc">${escapeHtml(item.description)}</span>
-        </span>
-        <span class="rec-score">
-          <span class="rec-score-pct">${pct}%</span>
-          <span class="rec-bar" aria-hidden="true"><i style="width: ${pct}%"></i></span>
-        </span>
-        <svg class="icon rec-chevron" aria-hidden="true"><use href="#i-right"/></svg>
-      `;
-
-      card.addEventListener('click', () => {
-        openStyleDetail(item);
-      });
-
-      card.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          openStyleDetail(item);
-        }
-      });
-
-      elements.recommendationsContainer.appendChild(card);
-    });
+  function addTileLook(id) {
+    const tile = elements.recommendationsContainer.querySelector(`[data-style="${id}"]`);
+    if (!tile || !state.previews[id] || tile.querySelector('img')) return;
+    const image = document.createElement('img');
+    image.src = state.previews[id];
+    image.alt = '';
+    tile.classList.add('has-look');
+    tile.insertBefore(image, tile.querySelector('.cut-name'));
   }
+
+  function selectCut(item) {
+    state.selectedStyle = item;
+    state.barberSheet = null;
+    studio.rank.textContent = item.rank === 1 ? 'Best fit for your face and hair' : `Rank ${item.rank}`;
+    studio.name.textContent = item.style_name;
+    studio.fit.textContent = `${item.compatibility_percentage}%`;
+    studio.desc.textContent = item.description;
+    elements.recommendationsContainer.querySelectorAll('.cut-tile').forEach((tile) => {
+      tile.setAttribute('aria-pressed', String(tile.dataset.style === item.style_id));
+    });
+    resetPreview();
+  }
+
+  function filterCuts(length) {
+    studio.filters.querySelectorAll('button').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.length === length));
+    });
+    elements.recommendationsContainer.querySelectorAll('.cut-tile').forEach((tile) => {
+      tile.classList.toggle('hidden', Boolean(length) && tile.dataset.length !== length);
+    });
+    elements.recommendationsContainer.scrollLeft = 0;
+  }
+
+  function renderResultsDashboard() {
+    elements.recommendationsContainer.replaceChildren();
+    state.recommendations.forEach((item) => {
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'cut-tile';
+      tile.dataset.style = item.style_id;
+      tile.dataset.length = item.hair_length;
+      tile.innerHTML = `
+        <span class="cut-meta"><span>${Number(item.rank)}</span><span>${Number(item.compatibility_percentage)}%<span class="sr-only"> fit</span></span></span>
+        <span class="cut-name">${escapeHtml(item.style_name)}</span>
+      `;
+      tile.addEventListener('click', () => {
+        selectCut(item);
+        announce(`${item.style_name}, ${item.compatibility_percentage}% fit`);
+      });
+      elements.recommendationsContainer.appendChild(tile);
+      addTileLook(item.style_id);
+    });
+    filterCuts('');
+    selectCut(state.recommendations[0]);
+  }
+
+  studio.filters.addEventListener('click', (e) => {
+    const button = e.target.closest('button');
+    if (button) filterCuts(button.dataset.length);
+  });
+
+  document.getElementById('btn-studio-why').addEventListener('click', () => {
+    openStyleDetail(state.selectedStyle);
+  });
+  document.getElementById('btn-studio-sheet').addEventListener('click', () => {
+    openBarberSheet('results');
+  });
 
   elements.btnRefineInputs.addEventListener('click', () => {
     showScreen('questions');
@@ -744,7 +892,6 @@
     elements.detailStyleName.textContent = item.style_name;
     elements.detailStyleDesc.textContent = item.description;
     elements.detailScorePct.textContent = `${item.compatibility_percentage}%`;
-    resetPreview();
 
     // Factor Breakdown Bars
     const bd = item.score_breakdown || {
@@ -816,10 +963,15 @@
     showScreen('results');
   });
 
-  elements.btnGetBarberSheet.addEventListener('click', () => {
+  // The sheet opens from the studio or the detail page, and Back returns there.
+  let sheetOpener = 'detail';
+  function openBarberSheet(from) {
+    sheetOpener = from;
     loadBarberSheet(state.selectedStyle);
     showScreen('barberSheet');
-  });
+  }
+
+  elements.btnGetBarberSheet.addEventListener('click', () => openBarberSheet('detail'));
 
   // --- FE-007: Barber Sheet Screen ---
   async function loadBarberSheet(item) {
@@ -866,7 +1018,7 @@
   }
 
   elements.btnBackToDetail.addEventListener('click', () => {
-    showScreen('detail');
+    showScreen(sheetOpener);
   });
 
   elements.btnCompareOthers.addEventListener('click', () => {

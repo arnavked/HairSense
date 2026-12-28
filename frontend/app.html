@@ -150,6 +150,34 @@
         </div>
       </section>
 
+      <!-- FACE REVEAL: the measured lines and outline, drawn on the visitor's photo -->
+      <section id="screen-reveal" class="screen-view hidden">
+        <div class="studio">
+          <div class="stage" id="reveal-stage">
+            <img id="reveal-photo" alt="Your photo with the measured face outline drawn on it">
+            <svg id="reveal-map" class="face-map" aria-hidden="true"></svg>
+          </div>
+          <div class="studio-side">
+            <span class="step-indicator">Step 1 of 3 · Your face shape</span>
+            <h2 id="detected-shape-name" class="shape-title">Oval</h2>
+            <p class="results-meta"><span id="detected-shape-confidence" class="mono">91% classifier confidence</span></p>
+            <dl class="measures">
+              <div><dt>Face length</dt><dd id="measure-length" class="mono"></dd></div>
+              <div><dt>Forehead width</dt><dd id="measure-forehead" class="mono"></dd></div>
+              <div><dt>Jaw width</dt><dd id="measure-jaw" class="mono"></dd></div>
+            </dl>
+            <p class="results-caveat">All compared with your cheekbone width. Exploratory estimate from geometric ratios, not a validated biometric measurement.</p>
+            <div class="stack-actions">
+              <button id="btn-reveal-next" class="btn btn-primary btn-large">
+                <span>Find cuts for this face</span>
+                <svg class="icon" aria-hidden="true"><use href="#i-right"/></svg>
+              </button>
+              <button id="btn-reveal-retake" class="btn btn-secondary btn-large">Use another photo</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- SCREEN 4: QUESTIONS (FE-004) -->
       <section id="screen-questions" class="screen-view hidden">
         <div class="screen-header">
@@ -208,32 +236,70 @@
         </form>
       </section>
 
-      <!-- SCREEN 5: RESULTS (FE-005) -->
+      <!-- SCREEN 5: STUDIO (FE-005): the visitor's photo with every cut to try on it -->
       <section id="screen-results" class="screen-view hidden">
-        <div class="results-header">
+        <div class="studio-head">
           <div>
-            <span class="step-indicator">Step 3 of 3 · Your face shape</span>
-            <h2 id="detected-shape-name" class="shape-title">Oval</h2>
-            <p class="results-meta"><span id="detected-shape-confidence" class="mono">91% classifier confidence</span></p>
-            <p class="results-caveat">Exploratory estimate from geometric ratios, not a validated biometric measurement.</p>
+            <span class="step-indicator">Step 3 of 3 · <span id="studio-shape">Oval</span> face</span>
+            <h2>Your cuts, best fit first</h2>
           </div>
           <button id="btn-refine-inputs" class="btn btn-secondary btn-sm">Change answers</button>
         </div>
 
-        <div class="results-section-title-row">
-          <h3>Cuts ranked for you</h3>
-          <span class="results-count">Highest fit first</span>
+        <div class="studio">
+          <div class="stage" id="studio-stage">
+            <img id="studio-photo" alt="Your photo">
+            <img id="studio-look" class="stage-look hidden" alt="">
+            <span id="studio-wipe" class="stage-wipe" aria-hidden="true"></span>
+            <button id="btn-original" class="btn btn-secondary btn-sm stage-toggle hidden" aria-pressed="false">Show original</button>
+          </div>
+
+          <div class="studio-side">
+            <span id="studio-rank" class="step-indicator">Rank 1</span>
+            <div class="studio-cut-row">
+              <h3 id="studio-name" class="studio-name">French Crop</h3>
+              <span class="studio-fit"><span id="studio-fit" class="mono">96%</span> fit</span>
+            </div>
+            <p id="studio-desc" class="detail-desc">Short textured cut with a blunt or textured fringe.</p>
+
+            <div id="preview-box" class="preview-box hidden">
+              <button id="btn-preview" class="btn btn-primary btn-large">Try this cut on my photo</button>
+              <div id="preview-consent" class="preview-consent hidden">
+                <p>Your photo will be sent to Google's Gemini service to draw this cut on it. Google handles it under its own terms. Nothing is sent until you agree.</p>
+                <p>After that, each cut you try sends the photo again.</p>
+                <div class="preview-actions">
+                  <button id="btn-preview-agree" class="btn btn-primary">Send photo and preview</button>
+                  <button id="btn-preview-cancel" class="btn btn-secondary">Not now</button>
+                </div>
+              </div>
+              <p id="preview-status" class="preview-status" role="status"></p>
+              <p id="preview-note" class="preview-note hidden">AI-made preview. A real haircut will look different.</p>
+            </div>
+
+            <div class="stack-actions">
+              <button id="btn-studio-why" class="btn btn-secondary btn-large">Why this score</button>
+              <button id="btn-studio-sheet" class="btn btn-secondary btn-large">Barber sheet</button>
+            </div>
+          </div>
         </div>
 
-        <div id="recommendations-container" class="recommendations-list">
-          <!-- Rows built by app.js -->
+        <div class="strip-block">
+          <div class="strip-filters" id="strip-filters" role="group" aria-label="Filter cuts by length">
+            <button type="button" class="strip-filter" data-length="" aria-pressed="true">All</button>
+            <button type="button" class="strip-filter" data-length="short" aria-pressed="false">Short</button>
+            <button type="button" class="strip-filter" data-length="medium" aria-pressed="false">Medium</button>
+            <button type="button" class="strip-filter" data-length="long" aria-pressed="false">Long</button>
+          </div>
+          <div id="recommendations-container" class="cut-strip" role="group" aria-label="Cuts ranked for you">
+            <!-- Tiles built by app.js -->
+          </div>
         </div>
       </section>
 
       <!-- SCREEN 6: STYLE DETAIL (FE-006) -->
       <section id="screen-detail" class="screen-view hidden">
         <div class="screen-header">
-          <button id="btn-back-to-results" class="back-btn"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg>All results</button>
+          <button id="btn-back-to-results" class="back-btn"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg>All cuts</button>
         </div>
 
         <div class="panel style-detail-card">
@@ -247,22 +313,6 @@
               <span id="detail-score-pct" class="score-number">96%</span>
               <span class="score-label">fit</span>
             </div>
-          </div>
-
-          <div id="preview-box" class="preview-box hidden">
-            <button id="btn-preview" class="btn btn-secondary">Preview this cut on me</button>
-            <div id="preview-consent" class="preview-consent hidden">
-              <p>Your photo will be sent to Google's Gemini service to draw this cut on it. Google handles it under its own terms. Nothing is sent until you agree.</p>
-              <div class="preview-actions">
-                <button id="btn-preview-agree" class="btn btn-primary">Send photo and preview</button>
-                <button id="btn-preview-cancel" class="btn btn-secondary">Not now</button>
-              </div>
-            </div>
-            <p id="preview-status" class="preview-status" role="status"></p>
-            <figure id="preview-figure" class="preview-figure hidden">
-              <img id="preview-image" alt="">
-              <figcaption>AI-made preview. A real haircut will look different.</figcaption>
-            </figure>
           </div>
 
           <div class="explanation-box">
